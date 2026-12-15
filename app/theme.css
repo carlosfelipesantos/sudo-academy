@@ -1,0 +1,164 @@
+/* sudo academy — versão unificada: layout do Terminal (barra lateral + barra de status)
+   com a prancheta do Blueprint (mapa da trilha, réguas). Identidade: grafite, branco e azul. */
+:root{
+  color-scheme:light dark;
+  --brand:#2f54eb;
+  --bg:light-dark(#f7f7f8,#0b0c0f);--panel:light-dark(#ffffff,#131519);--panel2:light-dark(#f2f3f5,#1a1d22);--line:light-dark(#e4e5e9,#25282f);
+  --field:light-dark(#ffffff,#0f1114);--track:light-dark(#eceef1,#23262d);
+  --ink:light-dark(#111318,#ececf0);--muted:light-dark(#5f6470,#9a9fab);
+  --acc0:light-dark(#2f54eb,#6b86ff);--acc:var(--acc0);--acc2:light-dark(#0e9f8f,#3fd1bf);--on-acc:#ffffff;
+  --ok:light-dark(#16803c,#3fcf7a);--bad:light-dark(#d93036,#ff6369);--warn:light-dark(#b45309,#f5a524);--link:var(--acc);
+  --fh:'Geist','Inter',system-ui,sans-serif;--fb:'Geist','Inter',system-ui,sans-serif;--fm:'Geist Mono','JetBrains Mono',ui-monospace,Consolas,monospace;--hw:600;
+  --r:2px;--r-s:2px;--nav-w:256px;--stick:76px;
+  --top-bg:light-dark(rgba(255,255,255,.86),rgba(19,21,25,.86));--top-ink:var(--ink);
+  --nav-bg:#0f1115;--nav-ink:#c9ccd4;--nav-muted:#6d7280;--nav-on:light-dark(#eef1fe,#1d2333);--nav-on-ink:light-dark(#2f54eb,#ffffff);
+  --hero-bg:#0f1115;--hero-ink:#f3f4f7;--hero-muted:#a3a8b4;--hero-acc:#8fa3ff;--hero-line:rgba(255,255,255,.22);
+  --banner-bg:light-dark(#f0f3ff,#161b2c);--daily-bg:var(--panel);
+  --code-bg:light-dark(#f0f1f4,#1d2027);--code-block:#0f1115;--code-ink:#e3e6ee;--code-muted:#7d8391;--code-line:#22262e;
+  --hl-k:#ff7b72;--hl-s:#a5d6ff;--hl-c:#6e7681;--hl-n:#79c0ff;
+  --tip-bg:light-dark(#f3f5ff,#161b2c);--toast-bg:#111318;--toast-ink:#f3f4f7;--scrim:rgba(8,9,12,.55);
+  --cc-art:#0f1115;--cc-ink:#ffffff;
+  --shadow:none;--shadow-s:none;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+body{font-size:15.5px;-webkit-font-smoothing:antialiased}
+h1,h2,h3{letter-spacing:-.022em}
+h1{font-size:clamp(28px,3.2vw,40px)}
+::selection{background:color-mix(in srgb,var(--acc) 25%,transparent)}
+
+/* barra superior translúcida */
+#topbar{backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);padding-block:10px}
+.brand{font-family:var(--fm);font-size:18px;font-weight:600}
+.brand em{color:var(--muted);font-weight:400}
+.brand svg{border-radius:0}
+.search-trigger{background:var(--panel2);border-color:transparent}
+.stat .ico{color:var(--acc)}
+.avatar{border-radius:0}
+
+/* barra lateral grafite (layout Terminal) */
+#nav{background:var(--nav-bg);border-right:0;color:var(--nav-ink);top:61px;max-height:calc(100vh - 61px - 26px)}
+.nav-g p{color:var(--nav-muted);font-size:12.5px;font-weight:500;margin-left:12px}
+#nav a{color:var(--nav-ink);font-size:14.5px;min-height:38px;padding:7px 12px}
+#nav a:hover{background:#1a1d23;color:#fff}
+#nav a.on{background:#1c1f26;color:#fff;box-shadow:inset 3px 0 0 #6b86ff;border-radius:0}
+#nav a{border-radius:0}
+#nav a .ico{width:17px;height:17px;opacity:.7}
+#nav a.on .ico{opacity:1;color:#8fa3ff}
+#nav::-webkit-scrollbar{width:6px}
+#nav::-webkit-scrollbar-thumb{background:#262a32;border-radius:3px}
+
+/* barra de status (layout Terminal, estilo editor) */
+#statusbar{display:flex;position:sticky;bottom:0;z-index:20;gap:16px;align-items:center;height:26px;padding:0 12px;background:var(--brand);color:#fff;font:500 12px var(--fm);white-space:nowrap;overflow:hidden}
+#statusbar .mode{background:rgba(255,255,255,.16);padding:0 8px;border-radius:0}
+#statusbar .bar{width:110px;background:rgba(255,255,255,.25);margin:0;height:5px}
+#statusbar .bar i{background:#fff}
+#statusbar .ico{width:13px;height:13px;vertical-align:-2px}
+
+/* botões e cartões */
+.btn{box-shadow:none}
+.btn,.btn-ghost{font-size:14.5px;font-weight:500;min-height:40px}
+.btn-ghost{background:var(--panel)}
+.card,.kpi,.course-card,.track-card,.tech-card,.guide-card,.hack-card,.job-row,.area-card,.quiz-tile,.lesson-list a,.rm-card{box-shadow:var(--shadow-s)}
+.card > header h2,.card h2{font-size:16.5px}
+.card h2 .ico{color:var(--muted)}
+.tag,.chip{background:var(--panel)}
+.lvl{background:transparent}
+
+/* réguas e cabeçalhos (layout Blueprint) */
+.page-head{border-bottom:1px solid var(--line);padding-bottom:18px}
+.track-head h1::after,.course-head h1::after,.tech-head h1::after,.job-head h1::after{display:none}
+.track-head,.course-head,.tech-head{border-top-width:1px}
+.kpi{border-top:1px solid var(--line)}
+.kpi b{font-weight:600}
+.kicker{color:var(--acc)}
+
+/* herói grafite com grade + janela de trabalho (mescla das duas versões) */
+.hero{border:0;background:var(--hero-bg);box-shadow:none}
+.hero .continue{background:#fff;color:#111318;border-color:transparent}
+.hero .continue small,.hero .continue em{color:#5f6470}
+.hero .btn-ghost{background:transparent}
+.hero .btn-ghost:hover{border-color:#fff;color:#fff}
+.ws{border-radius:0;overflow:hidden;background:#15181d;border:1px solid #262a32}
+.ws-bar{display:flex;align-items:center;gap:7px;padding:9px 12px;border-bottom:1px solid #22262e;font:12px var(--fm);color:#8a909c}
+.ws-bar i{display:none}
+.ws-bar span{flex:1}
+.ws-bar b{color:#8fa3ff;font-weight:600}
+.ws-map{padding:6px 10px 0}
+.ws-map svg{display:block;width:100%;height:auto}
+.ws-term{padding:10px 14px 12px;border-top:1px solid #22262e;font:13px/1.5 var(--fm);color:#d7dae2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-p{color:#8fa3ff}.t-g{color:#3fd1bf}
+.caret{display:inline-block;width:7px;height:14px;background:#8fa3ff;vertical-align:-2px;margin-left:6px}
+@keyframes blink{50%{opacity:0}}
+.bp-line{stroke:rgba(255,255,255,.04);stroke-width:1}
+.bp-path{fill:none;stroke:#3a404c;stroke-width:2;stroke-dasharray:5 6}
+.bp-node circle{fill:#15181d;stroke:#3a404c;stroke-width:2}
+.bp-node .bp-prog{fill:none;stroke:#6b86ff;stroke-width:5;stroke-linecap:round}
+.bp-node.doing circle:first-child{stroke:#2a3352}
+.bp-node.done circle:first-child{fill:#2f54eb;stroke:#2f54eb}
+.bp-n{fill:#e3e6ee;font:600 14px var(--fh)}
+.bp-l{fill:#9ca2ae;font:500 12px var(--fb)}
+.bp-node:hover circle:first-child{stroke:#8fa3ff}
+
+/* miniaturas de curso, trilhas e hackathons sóbrias */
+.cc-art{height:72px;background:var(--cc-art)!important}
+.cc-art::after{width:auto;height:2px;left:0;right:0;top:auto;bottom:0;border-radius:0;opacity:1}
+.cc-art span{font-size:18px;font-weight:600}
+.tc-mark{width:34px;height:34px;border-radius:0;background:color-mix(in srgb,var(--c) 16%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);position:relative}
+.tc-mark::after{content:"";position:absolute;inset:12px;border-radius:0;background:var(--c)}
+.hk-band{background:var(--panel2);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:inset 4px 0 0 var(--c)}
+.hk-band b{color:var(--acc)}
+.area-card{border-left-width:1px;box-shadow:inset 3px 0 0 var(--c),var(--shadow-s)}
+.diag > h3{color:var(--ink)}
+.demand-box b{color:var(--acc)}
+.score.full{background:var(--ok);color:#fff}
+.status-pill.open,.otw{background:var(--ok);color:#fff}
+.profile-card .pc-cover{background-color:#0f1115}
+.cover-circuito .pc-cover,.cover-grade .pc-cover,.cover-matriz .pc-cover,.cover-ondas .pc-cover{background-color:color-mix(in srgb,var(--acc) 70%,#0f1115)}
+.tpl-pick button.on{box-shadow:0 0 0 2px var(--acc)}
+.toast .ico{color:#8fa3ff}
+
+@media (max-width:980px){
+  #nav{top:0;max-height:none}
+  #statusbar span:nth-child(n+5):not(.grow){display:none}
+}
+@media (prefers-reduced-motion:reduce){.caret{animation:none}}
+
+/* ===== reto e sem enfeites ===== */
+*,*::before,*::after{border-radius:0!important}
+.bar,.bar i,progress{height:4px}
+.bar i{background:var(--acc)!important}
+.cc-bar i,.track-card .bar i{background:var(--acc)!important}
+.tag,.chip,.lvl,.badge,.score,.status-pill,.otw,.pill{border-radius:0!important;font-weight:500;letter-spacing:0}
+.lvl{border:1px solid currentColor;padding:1px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+.chip i{border-radius:0!important;width:7px;height:7px}
+.card,.kpi,.course-card,.track-card,.tech-card,.guide-card,.hack-card,.job-row,.area-card,.quiz-tile,.lesson-list a,.rm-card,.profile-card,.banner,.daily{box-shadow:none!important}
+.course-card:hover,.track-card:hover,.tech-card:hover,.guide-card:hover,.hack-card:hover,.job-row:hover,.area-card:hover,.quiz-tile:hover,.lesson-list a:hover{transform:none!important;box-shadow:none!important;border-color:var(--ink)}
+.v:hover{transform:none}
+h1{font-weight:600;letter-spacing:-.025em}
+.hero h1,.hero h2{font-size:clamp(26px,2.8vw,36px)!important;font-weight:600}
+.kicker{text-transform:uppercase;font:600 11.5px var(--fm);letter-spacing:.08em;color:var(--muted)}
+.hero .kicker{color:var(--hero-muted)}
+.page-head h1 .prompt{display:none}
+.banner{background:var(--panel);border-color:var(--line);border-left:3px solid var(--acc)}
+.continue{border:1px solid var(--line)}
+.continue > .ico:first-child{border-radius:0!important}
+.rm-dot,.ll-n,.step-n{border-radius:0!important}
+.btn,.btn-ghost,input,select,textarea,.search-trigger,.seg,.seg button{border-radius:0!important}
+.seg button.on{box-shadow:none}
+.toast{border-left:3px solid var(--acc)}
+.hk-band{box-shadow:inset 2px 0 0 var(--c)}
+.area-card{box-shadow:inset 2px 0 0 var(--c)!important}
+.bp-node circle{rx:0}
+.ring circle{stroke-linecap:butt}
+.heat i,.hm i,.heatmap i{border-radius:0!important}
+#topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}
+.bp-node rect{fill:#15181d;stroke:#3a404c;stroke-width:1.5}
+.bp-node .bp-bar{fill:#6b86ff;stroke:none}
+.bp-node.doing rect:first-child{stroke:#6b86ff}
+.bp-node.done rect:first-child{fill:#2f54eb;stroke:#2f54eb}
+.bp-node:hover rect:first-child{stroke:#c9ccd4}
+.bp-path{stroke-dasharray:none;stroke:#2c313b;stroke-width:1.5}
+.ico{stroke-linecap:square;stroke-linejoin:miter}
+.ring-fg{stroke-linecap:butt}
+.lvl,.lvl.l1,.lvl.l2,.lvl.l3{color:var(--muted)!important;background:transparent!important;border-color:var(--line)!important}
