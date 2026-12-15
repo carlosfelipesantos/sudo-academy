@@ -222,6 +222,24 @@ A.story = el => { ST = {list:stories(ctx()), i:0, k:0}; ST.i = Math.max(0, ST.li
 A.stNav = el => stGo(+el.dataset.d);
 document.addEventListener('keydown', e => { if (!ST || $('#modal').hidden || !$('#modal .story')) return; if (e.key === 'ArrowRight') stGo(1); else if (e.key === 'ArrowLeft') stGo(-1); });
 
+/* ---------- destaques (carrossel com banners) ---------- */
+const promos = c => {
+  const hk = SA.HACKS.find(h => SA.hackStatus(h).k === 'aberto'), pr = SA.PROBLEMS[hash(dayKey()) % SA.PROBLEMS.length];
+  return [
+    c.track && {img:SA.areaImg(c.track.area, c.area?.id || ''), k:'Sua trilha', t:c.track.name, d:`${Math.round(SA.trackProg(c.track.id)*100)}% concluído. ${c.next ? 'Próxima aula: ' + c.next.t + '.' : 'Trilha completa!'}`, href:c.next ? '#aula-' + c.next.id : '#trilha-' + c.track.id, cta:c.next ? 'Continuar' : 'Ver trilha'},
+    hk && {img:'h-' + hk.id, k:'Hackathon · ' + SA.hackStatus(hk).label.replace('Aberto · ', ''), t:hk.t, d:sentence(hk.brief, 120), href:'#hack-' + hk.id, cta:'Participar'},
+    {img:'b-mercado', k:'Radar do mercado', t:'O que as vagas estão pedindo agora', d:`${SA.JOBS.length} vagas analisadas, com o caminho para estudar cada requisito.`, href:'#mercado', cta:'Abrir radar'},
+    {img:'b-arena', k:'Desafio do dia · ' + pr.diff, t:pr.t, d:sentence(pr.st, 110), href:'#problema-' + pr.id, cta:'Resolver'},
+    {img:'b-entrevista', k:'Simulador de entrevista', t:'Treine antes da entrevista de verdade', d:'Perguntas técnicas e comportamentais, com roteiro STAR para responder.', href:'#entrevista', cta:'Treinar'},
+  ].filter(Boolean);
+};
+let promoT = null;
+const promoGo = i => { const box = $('#promo'); if (!box) { clearInterval(promoT); return; } const n = box.querySelectorAll('.pr-slide').length; i = (i + n) % n; box.dataset.i = i;
+  box.querySelectorAll('.pr-slide').forEach((s, j) => { s.classList.toggle('on', j === i); s.setAttribute('aria-hidden', j !== i); s.querySelectorAll('a').forEach(a => a.tabIndex = j === i ? 0 : -1); });
+  box.querySelectorAll('.pr-dots button').forEach((b, j) => b.setAttribute('aria-current', j === i)); };
+A.promo = el => { promoGo(+el.dataset.i); clearInterval(promoT); };
+A.promoStep = el => { promoGo(+$('#promo').dataset.i + +el.dataset.d); clearInterval(promoT); };
+
 /* ---------- página ---------- */
 const PAGE = 8;
 P.inicio = main => {
@@ -241,6 +259,12 @@ P.inicio = main => {
   <div class="feed-wrap">
     <div class="feed">
       <div class="stories" role="list">${st.map(s => `<button class="st-tile ${f.seen[s.id] === dayKey() ? 'seen' : ''}" data-act="story" data-id="${esc(s.id)}" role="listitem"><span class="st-ring">${s.thumb}</span><small>${esc(s.label)}</small></button>`).join('')}</div>
+
+      ${(() => { const pm = promos(c); return `<section class="promo" id="promo" data-i="0" aria-roledescription="carrossel" aria-label="Destaques">
+        ${pm.map((x, i) => `<a class="pr-slide ${i ? '' : 'on'}" href="${x.href}" aria-hidden="${!!i}" ${i ? 'tabindex="-1"' : ''}>${SA.photo(x.img, 'pr-img')}<div class="pr-in"><small>${esc(x.k)}</small><b>${esc(x.t)}</b><span>${esc(x.d)}</span><em class="btn">${esc(x.cta)}${ico('right')}</em></div></a>`).join('')}
+        <button class="pr-arrow prev" data-act="promoStep" data-d="-1" aria-label="Anterior">${ico('left')}</button><button class="pr-arrow next" data-act="promoStep" data-d="1" aria-label="Próximo">${ico('right')}</button>
+        <div class="pr-dots">${pm.map((_, i) => `<button data-act="promo" data-i="${i}" aria-label="Destaque ${i+1}" aria-current="${!i}"></button>`).join('')}</div>
+      </section>`; })()}
 
       <form class="composer" id="composer">
         ${SA.avatar(S.profile, 40)}
@@ -269,6 +293,8 @@ P.inicio = main => {
       <p class="rail-note">Pessoas, publicações e vagas da comunidade são exemplos para demonstrar a plataforma.</p>
     </aside>
   </div>`;
+
+  clearInterval(promoT); promoT = setInterval(() => { const b = $('#promo'); if (!b) return clearInterval(promoT); if (!b.matches(':hover')) promoGo(+b.dataset.i + 1); }, 6000);
 
   /* rolagem infinita, com fim tranquilo */
   let shown = Math.min(PAGE, list.length);

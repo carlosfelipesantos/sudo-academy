@@ -198,7 +198,7 @@ A.appDel = el => { SA.S.apps = SA.S.apps.filter(x => x.id!==el.dataset.id); SA.s
 
 /* ======================= PERFIL ======================= */
 const ACCENTS = ['', '#ff6b4a', '#5ce1b0', '#7cc7ff', '#ffc857', '#b48cff', '#ff5dab', '#2ead33', '#e8251a'];
-const COVERS = [['circuito','Circuito'],['grade','Grade'],['matriz','Matriz'],['ondas','Ondas']];
+const COVERS = [['placa','Placa'],['rede','Rede'],['codigo','Código'],['time','Time'],['circuito','Circuito'],['grade','Grade'],['matriz','Matriz'],['ondas','Ondas']];
 P.perfil = main => {
   const S = SA.S, p = S.profile, L = SA.levelOf(S.xp);
   const weeks = 26, end = new Date(); const startD = SA.addDays(end, -(weeks*7 - 1) - end.getDay());

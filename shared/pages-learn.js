@@ -328,7 +328,7 @@ P.cursos = main => {
   draw();
 };
 SA.courseCard = c => { const t = SA.tech(c.tech), p = SA.courseProg(c.id);
-  return `<a class="course-card" href="#curso-${c.id}" style="--c:${t.color}"><div class="cc-art">${SA.logo(t.id,'lg')}<span>${esc(t.name)}</span></div>
+  return `<a class="course-card" href="#curso-${c.id}" style="--c:${t.color}"><div class="cc-art">${SA.photo(SA.courseImg(c), 'cc-photo')}<span class="cc-logo">${SA.logo(t.id,'lg')}</span><span class="cc-name">${esc(t.name)}</span></div>
   <div class="cc-body"><div class="row between">${SA.lvl(c)}<small class="muted">${c.lessons.length} aulas · ${SA.hours(c)} h</small></div><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p>${SA.bar(p*100)}<small class="muted">${p===1?'Concluído':p?Math.round(p*100)+'% concluído':'Não iniciado'}</small></div></a>`; };
 A.courseLvl = el => { SA.ui.courseLvl = el.dataset.v; SA.render(true); };
 
@@ -338,6 +338,7 @@ P['curso-'] = (main, id) => {
   const cert = S.certs.find(x => x.kind==='curso' && x.ref===c.id); const q = S.quiz[c.id];
   const tracks = SA.TRACKS.filter(tr => tr.courses.includes(c.id));
   main.innerHTML = `<nav class="crumbs"><a href="#cursos">Cursos</a><span>/</span>${esc(c.title)}</nav>
+  ${SA.coverStrip(SA.courseImg(c))}
   <header class="page-head course-head" style="--c:${t.color}"><div class="head-logo">${SA.logo(t.id,'xl')}</div><div><div class="row gap">${SA.lvl(c)}${SA.chip(t.id)}</div><h1>${esc(c.title)}</h1><p class="lead">${esc(c.desc)}</p>
    <div class="row gap">${next?`<a class="btn" href="#aula-${next.id}">${ico('play')}${p?'Continuar':'Começar curso'}</a>`:`<a class="btn" href="#aula-${c.lessons[0].id}">${ico('refresh')}Revisar</a>`}
    <a class="btn-ghost" href="#quiz-${c.id}">${ico('quiz')}Quiz do curso${q?` · melhor ${q.best}/${q.total}`:''}</a>
@@ -429,6 +430,7 @@ P['tech-'] = (main, id) => {
   const areas = t.areas.map(SA.area).filter(Boolean);
   const share = pct(must.length + nice.length, SA.JOBS.length);
   main.innerHTML = `<nav class="crumbs"><a href="#catalogo">Linguagens e ferramentas</a><span>/</span>${esc(t.name)}</nav>
+  ${SA.coverStrip(SA.areaImg(t.areas || []))}
   <header class="page-head tech-head" style="--c:${t.color}"><div class="head-logo">${SA.logo(t.id,'xl')}</div><div><p class="kicker">${SA.KINDS[t.kind]} · desde ${t.since}</p><h1>${esc(t.name)}</h1><p class="lead">${esc(t.desc)}</p>
    <div class="row gap">${t.courses[0]?`<a class="btn" href="#curso-${t.courses[0]}">${ico('play')}Estudar na plataforma</a>`:''}<a class="btn-ghost" href="${esc(t.docs)}" target="_blank" rel="noopener">${ico('ext')}Documentação oficial</a><a class="btn-ghost" href="#quiz-${t.courses[0]||'relampago'}">${ico('quiz')}Testar conhecimento</a></div></div>
    <div class="demand-box"><b>${share}%</b><small>das vagas do radar pedem ${esc(t.name)}</small><span>${must.length} como obrigatório · ${nice.length} como diferencial</span></div></header>

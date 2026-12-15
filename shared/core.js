@@ -125,7 +125,7 @@ SA.highlight = highlight;
 function blank() {
   return {v:1, demo:false, created:dayKey(),
     profile:{name:'',handle:'',title:'',bio:'',city:'',email:'',phone:'',github:'',linkedin:'',site:'',
-      avatar:{style:'pixel',seed:uid()},accent:'',cover:'circuito',openToWork:true,goal:'',level:'estudando',hours:8},
+      avatar:{style:'pixel',seed:uid()},accent:'',cover:'placa',openToWork:true,goal:'',level:'estudando',hours:8},
     skills:{}, road:{}, done:{}, notes:{}, xp:0, act:{}, quiz:{}, solved:{}, code:{}, certs:[], hack:{}, apps:[],
     resume:{tpl:'ats',target:'',data:null}, resumeScore:0, saved:[], plan:[], pasted:[], cards:{}, cardReviews:0,
     interviews:[], guides:{}, orient:null, pomos:0};
@@ -246,7 +246,16 @@ const LOGOS = new Set(["ad","angular","aws","azure","cicd","cpp","csharp","dart"
 SA.logo = (id, cls = '') => { const t = SA.tech(id); return LOGOS.has(id) ? `<img class="logo ${cls}" src="${SA.ASSET}logos/${id}.svg" alt="" loading="lazy">` : `<span class="logo mono ${cls}" style="--c:${t ? t.color : '#888'}">${esc(MONO[id] || (t ? t.name : id).replace(/[^A-Za-z0-9+#]/g, '').slice(0, 3).toUpperCase())}</span>`; };
 SA.photo = (key, cls = '') => `<img class="photo ${cls}" src="${SA.ASSET}img/${key}.jpg" alt="" loading="lazy">`;
 SA.chip = (id, extra = '') => { const t = SA.tech(id); if (!t) return `<span class="chip">${esc(id)}</span>`; return `<a class="chip ${extra}" href="#tech-${t.id}" style="--c:${t.color}">${SA.logo(t.id, 'sm')}${esc(t.name)}</a>`; };
-SA.head = (title, sub = '', actions = '') => `<header class="page-head"><div><h1>${SKIN==='terminal'?'<span class="prompt">~/</span>':''}${esc(title)}</h1>${sub?`<p class="lead">${sub}</p>`:''}</div>${actions?`<div class="head-actions">${actions}</div>`:''}</header>`;
+/* banners com foto no topo das seções principais */
+SA.BANNER = {cursos:'b-cursos', trilhas:'b-trilhas', catalogo:'b-catalogo', areas:'b-areas', arena:'b-arena', quiz:'b-quiz', hackathons:'b-hackathons', flashcards:'b-flashcards', mercado:'b-mercado', empresas:'b-empresas', curriculo:'b-curriculo', candidaturas:'b-candidaturas', entrevista:'b-entrevista', certificados:'b-certificados', orientador:'b-orientador', plano:'b-plano', analisar:'b-analisar', carreira:'b-carreira', tour:'welcome'};
+SA.head = (title, sub = '', actions = '') => { const img = SA.BANNER[SA.route().name];
+  if (img) return `<header class="page-head banner-head">${SA.photo(img, 'bh-img')}<div class="bh-in"><div><h1>${esc(title)}</h1>${sub?`<p class="lead">${sub}</p>`:''}</div>${actions?`<div class="head-actions">${actions}</div>`:''}</div></header>`;
+  return `<header class="page-head"><div><h1>${SKIN==='terminal'?'<span class="prompt">~/</span>':''}${esc(title)}</h1>${sub?`<p class="lead">${sub}</p>`:''}</div>${actions?`<div class="head-actions">${actions}</div>`:''}</header>`; };
+const AREA_IMG = new Set(['backend','cloud','dados','devops','engdados','frontend','fullstack','gamedev','ia','mobile','produto','qa','seguranca','suporte','ux']);
+SA.areaImg = (...ids) => ids.flat().find(a => AREA_IMG.has(a)) || 'estudo';
+const CODE_POOL = ['frontend','fullstack','backend','b-cursos','b-catalogo','b-arena','b-quiz','b-analisar','estudo','b-orientador'];
+SA.courseImg = c => ['todas','frontend','backend'].includes(c.area) ? CODE_POOL[SA.COURSES.indexOf(c) % CODE_POOL.length] : SA.areaImg(c.area, SA.tech(c.tech)?.areas || []);
+SA.coverStrip = img => `<figure class="cover-strip">${SA.photo(img)}</figure>`;
 SA.empty = (msg, cta = '') => `<div class="empty">${ico('terminal')}<p>${msg}</p>${cta}</div>`;
 SA.lvl = c => `<span class="lvl lvl-${esc(c.level||'').normalize('NFD').replace(/[^a-z]/gi,'').toLowerCase()}">${esc(c.level)}</span>`;
 SA.hours = c => Math.max(1, Math.round(c.lessons.reduce((s,l)=>s+l.min,0)*3/60)); /* leitura + exercícios + projeto ≈ 3x o tempo das aulas */
