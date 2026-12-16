@@ -32,10 +32,10 @@ P.mercado = main => {
     <section class="card"><header><h2>${ico('chart')}Mais pedidas ${f.area ? 'em ' + esc(SA.area(f.area).name) : 'no geral'}</h2><label class="select sm"><span class="sr">Área</span><select id="m-area2"><option value="">Todas as áreas</option>${SA.AREAS.map(a => `<option value="${a.id}" ${f.area===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label></header>
       <div class="hbars">${top.map(([t,n]) => { const tc = SA.tech(t); return `<a class="hb" href="#tech-${t}"><span>${esc(tc.name)}</span><div class="bar"><i style="width:${n/tmax*100}%;background:${tc.color}"></i></div><small class="${SA.knows(t)?'have':''}">${SA.knows(t)?'você tem':'estudar'}</small></a>`; }).join('')}</div>
       <p class="note">Obrigatório conta 1, diferencial conta 0,5.</p></section>
-    <section class="card gap-card"><h2>${ico('target')}Seus maiores gaps</h2>
+    <section class="card gap-card"><h2>${ico('target')}Habilidades a desenvolver</h2>
       ${gaps.length ? gaps.map(([t]) => { const tc = SA.tech(t); const c = tc.courses[0] && SA.course(tc.courses[0]);
         return `<div class="gap-row"><div><b>${esc(tc.name)}</b><span class="muted">pedida em ${SA.JOBS.filter(j => j.must.includes(t) || j.nice.includes(t)).length} vagas</span></div>${c?`<a class="btn sm" href="#curso-${c.id}">Estudar · ${SA.hours(c)} h</a>`:`<a class="btn-ghost sm" href="#tech-${t}">Roteiro</a>`}</div>`; }).join('') : '<p>Você cobre as tecnologias mais pedidas desta seleção. Hora de aprofundar e aplicar.</p>'}
-      <button class="btn-ghost" data-act="planGaps" data-ids="${gaps.map(g => g[0]).join(',')}">${ico('calendar')}Colocar gaps no meu plano</button></section>
+      <button class="btn-ghost" data-act="planGaps" data-ids="${gaps.map(g => g[0]).join(',')}">${ico('calendar')}Adicionar ao plano de estudo</button></section>
   </div>
   <section class="card"><header><h2>${ico('radar')}Vagas</h2><span class="muted" id="j-count"></span></header>
   <div class="toolbar">

@@ -23,6 +23,14 @@ Object.assign(SA, {$, $$, esc, pad, dayKey, parseDay, addDays, fmtDate, brl, uid
 
 /* ---------- ícones (traço 2px, 24x24) ---------- */
 const P = {
+  sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M19 19l-1.5-1.5M5 19l1.5-1.5M19 5l-1.5 1.5',
+  moon:'M21 13a9 9 0 0 1-10-10A9 9 0 1 0 21 13z',
+  panel:'M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 4v16',
+  down:'M6 9l6 6 6-6', next:'M9 6l6 6-6 6', prev:'M15 6l-6 6 6 6',
+  library:'M4 4v16M8 4v16M12 6v14M16 5l5 14',
+  clock:'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20zM12 6v6l4 2',
+  download:'M12 3v12M7 10l5 5 5-5M4 16v4h16v-4',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   route:'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V9a4 4 0 0 1 4-4h6M18 9v6a4 4 0 0 1-4 4H8',
   book:'M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z',
@@ -128,7 +136,7 @@ function blank() {
       avatar:{style:'pixel',seed:uid()},accent:'',cover:'placa',openToWork:true,goal:'',level:'estudando',hours:8},
     skills:{}, road:{}, done:{}, notes:{}, xp:0, act:{}, quiz:{}, solved:{}, code:{}, certs:[], hack:{}, apps:[],
     resume:{tpl:'ats',target:'',data:null}, resumeScore:0, saved:[], plan:[], pasted:[], cards:{}, cardReviews:0,
-    interviews:[], guides:{}, orient:null, pomos:0};
+    interviews:[], guides:{}, orient:null, pomos:0, library:[], collections:[], recent:[], agenda:[], watch:{}, focusMinutes:{}};
 }
 function seed() {
   const s = blank(); const t = new Date();
@@ -170,8 +178,25 @@ function load() {
   return seed();
 }
 SA.S = load();
-SA.save = () => { try { localStorage.setItem(KEY, JSON.stringify(SA.S)); } catch (e) {} };
-SA.reset = (demo) => { SA.S = demo ? seed() : blank(); SA.save(); };
+SA.restore = raw => {
+  const base = blank();
+  if (!raw?.profile || !raw.done || raw.v !== base.v) throw Error('Backup inválido');
+  for (const key of Object.keys(base)) {
+    if (raw[key] === undefined || base[key] === null) continue;
+    if (raw[key] === null || typeof raw[key] !== typeof base[key] || Array.isArray(base[key]) !== Array.isArray(raw[key])) throw Error('Formato inválido');
+  }
+  const s = {...base,...raw,profile:{...base.profile,...raw.profile},resume:{...base.resume,...raw.resume}};
+  if (!Number.isFinite(s.xp) || s.xp<0 || typeof s.profile.name!=='string' ||
+      !s.collections.every(c=>c && typeof c.id==='string' && typeof c.name==='string' && Array.isArray(c.ids) && c.ids.every(id=>SA.course(id))) ||
+      !s.library.every(id=>SA.course(id)) || !s.recent.every(id=>SA.lesson(id)) ||
+      !s.agenda.every(t=>t && typeof t.label==='string' && typeof t.date==='string') ||
+      !Object.values(s.notes).every(v=>typeof v==='string')) throw Error('Dados inválidos');
+  localStorage.setItem(KEY, JSON.stringify(s));
+  SA.clearFocus?.(); SA.S = s;
+};
+let storageWarning = false;
+SA.save = () => { try { localStorage.setItem(KEY, JSON.stringify(SA.S)); return true; } catch (e) { if (!storageWarning) SA.toast("Não foi possível salvar neste navegador. Baixe um backup pelo perfil."); storageWarning = true; return false; } };
+SA.reset = (demo) => { SA.clearFocus?.(); SA.S = demo ? seed() : blank(); SA.save(); };
 
 /* ---------- progresso, XP e atividade ---------- */
 SA.log = (n = 1) => { const k = dayKey(); SA.S.act[k] = (SA.S.act[k] || 0) + n; };
@@ -188,6 +213,15 @@ SA.streak = (s = SA.S) => {
   if (!s.act[dayKey(d)]) d = addDays(d, -1);
   while (s.act[dayKey(d)]) { n++; d = addDays(d, -1); }
   return n;
+};
+SA.weekMinutes = () => {
+  const days = Array.from({length:7},(_,i) => dayKey(addDays(new Date(),-i)));
+  const totals = {};
+  for (const [id,ts] of Object.entries(SA.S.done)) {
+    const key = dayKey(new Date(ts));
+    totals[key] = (totals[key] || 0) + (SA.lesson(id)?.min || 0) * 3;
+  }
+  return days.reduce((sum,key) => sum + Math.max(totals[key] || 0, SA.S.focusMinutes[key] || 0), 0);
 };
 SA.courseProg = id => { const c = SA.course(id); if (!c) return 0; const d = c.lessons.filter(l => SA.S.done[l.id]).length; return d / c.lessons.length; };
 SA.trackProg = id => { const t = SA.track(id); const ls = t.courses.flatMap(c => SA.course(c).lessons); return ls.filter(l => SA.S.done[l.id]).length / ls.length; };
@@ -213,7 +247,9 @@ SA.checkBadges = () => {
 
 /* ---------- avatar ---------- */
 SA.avatar = (p = SA.S.profile, size = 64) => {
-  const acc = p.accent || 'var(--acc)';
+  const acc = /^#[0-9a-f]{6}$/i.test(p.accent) ? p.accent : 'var(--acc)';
+  if (SKIN === 'pro' && p.avatar?.style === 'pixel' && p.avatar.seed === 'alex' && SA.S.demo && p === SA.S.profile)
+    return `<span class="avatar monogram" style="--size:${size}px" aria-label="Alex Rocha">AR</span>`;
   if (p.avatar?.style === 'initials') {
     const ini = (p.name || '?').split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase();
     return `<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="Avatar"><rect width="64" height="64" rx="12" fill="${acc}"/><text x="32" y="41" text-anchor="middle" font-size="24" font-weight="700" fill="var(--on-acc)" font-family="var(--fh)">${esc(ini)}</text></svg>`;
@@ -230,11 +266,14 @@ SA.toast = (msg, kind = '') => {
   el.innerHTML = (kind==='xp'?ico('zap'):kind==='badge'?ico('award'):kind==='lv'?ico('star'):ico('check')) + `<span>${esc(msg)}</span>`;
   box.append(el); setTimeout(() => el.classList.add('out'), 2600); setTimeout(() => el.remove(), 3100);
 };
+let returnFocus;
 SA.modal = (html, opts = {}) => {
+  if ($('#modal').hidden) returnFocus = document.activeElement;
   const m = $('#modal'); m.innerHTML = `<div class="modal-card ${opts.wide?'wide':''}" role="dialog" aria-modal="true">${opts.close===false?'':`<button class="modal-x btn-ghost" data-act="closeModal" aria-label="Fechar">${ico('x')}</button>`}${html}</div>`;
+  m.querySelector('[role=dialog]').setAttribute('aria-label', m.querySelector('h2')?.textContent || 'Busca');
   m.hidden = false; setTimeout(() => (m.querySelector('[autofocus]') || m.querySelector('input,textarea,button'))?.focus(), 30);
 };
-SA.closeModal = () => { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; };
+SA.closeModal = () => { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; if (returnFocus?.isConnected) returnFocus.focus({preventScroll:true}); returnFocus = null; };
 SA.bar = (v, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div>`;
 SA.ring = (v, size = 44, label) => {
   const r = 18, c = 2*Math.PI*r, o = c*(1-v);
@@ -270,28 +309,39 @@ SA.NAV = [
 const PARENT = {trilha:'trilhas',curso:'cursos',aula:'cursos',tech:'catalogo',area:'areas',vaga:'mercado',quiz:'quiz',problema:'arena',hack:'hackathons',guia:'carreira',cert:'certificados'};
 SA.pages = {};
 SA.route = () => {
-  const h = decodeURIComponent(location.hash.slice(1)) || 'inicio';
-  if (SA.pages[h]) return {name:h, param:''};
+  let h;
+  try { h = decodeURIComponent(location.hash.slice(1)) || 'inicio'; } catch { h = 'inicio'; }
+  if (Object.hasOwn(SA.pages, h) && !h.endsWith('-')) return {name:h, param:''};
   const i = h.indexOf('-'); const pre = h.slice(0, i), param = h.slice(i+1);
   if (i > 0 && SA.pages[pre + '-']) return {name:pre + '-', param};
   return {name:'inicio', param:''};
 };
 SA.render = (keepScroll) => {
   const {name, param} = SA.route(); const main = $('#main');
+  SA.stopPlayer?.();
   SA.prevRoute = SA.curRoute; SA.curRoute = name + param;
   const active = PARENT[name.replace(/-$/,'')] || name;
-  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === active));
+  $$('#nav a').forEach(a => {
+    const current = a.dataset.r === active;
+    a.classList.toggle('on', current);
+    if (current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (current && a.closest('details')) a.closest('details').open = true;
+  });
+  main.dataset.page = name;
+  document.title = ($('#nav a.on span')?.textContent || 'Início') + ' · Sudo Academy';
   $$('#nav .nav-g').forEach(g => g.classList.toggle('on', !!g.querySelector('a.on')));
   try { SA.pages[name](main, param); }
   catch (e) { console.error(e); main.innerHTML = SA.empty('Algo deu errado ao abrir esta página: ' + esc(e.message), `<a class="btn" href="#inicio">Voltar ao início</a>`); }
   if (!keepScroll) { window.scrollTo(0, 0); main.focus({preventScroll:true}); }
   document.body.classList.remove('nav-open');
+  SA.closeDrawer?.();
   SA.paintChrome();
 };
 
 /* ---------- casca ---------- */
 SA.paintChrome = () => {
   const S = SA.S, L = SA.levelOf(S.xp);
+  if (SA.decorateChrome) return SA.decorateChrome();
   const st = $('#chrome-stats'); if (!st) return;
   st.innerHTML = `<span class="stat" title="Sequência de dias estudando">${ico('flame')}<b>${SA.streak()}</b><small>dias</small></span>
     <span class="stat" title="Experiência">${ico('zap')}<b>${S.xp.toLocaleString('pt-BR')}</b><small>XP</small></span>
@@ -302,6 +352,7 @@ SA.paintChrome = () => {
 };
 function shell() {
   const app = $('#app');
+  if (SA.studyShell) { app.innerHTML = SA.studyShell(); return; }
   app.innerHTML = `
   <a class="skip" href="#main">Pular para o conteúdo</a>
   <header id="topbar">
@@ -335,23 +386,27 @@ function paletteItems() {
   SA.PROBLEMS.forEach(p => it.push({t:p.t, s:'Arena · '+p.diff, h:'#problema-'+p.id, i:'code'}));
   SA.GUIDES.forEach(g => it.push({t:g.t, s:'Guia de carreira', h:'#guia-'+g.id, i:'map'}));
   SA.HACKS.forEach(h => it.push({t:h.t, s:'Hackathon', h:'#hack-'+h.id, i:'trophy'}));
+  SA.LESSONS.forEach(l => { if (SA.S.notes[l.id]?.trim()) it.push({t:l.t, s:'Anotação · '+SA.course(l.course).title, h:'#aula-'+l.id, i:'edit', k:SA.S.notes[l.id]}); });
   return it;
 }
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 SA.openPalette = () => {
   const all = paletteItems();
-  SA.modal(`<div class="palette"><label class="pal-in">${ico('search')}<input id="pal-q" autocomplete="off" placeholder="Digite: react, sql, vaga, currículo…" autofocus></label><div id="pal-r" role="listbox"></div><p class="pal-hint"><kbd>↑</kbd><kbd>↓</kbd> navegar · <kbd>Enter</kbd> abrir · <kbd>Esc</kbd> fechar</p></div>`);
+  SA.modal(`<div class="palette"><label class="pal-in">${ico('search')}<input id="pal-q" aria-label="Buscar na academia" autocomplete="off" placeholder="Digite: react, sql, vaga, currículo…" autofocus></label><div id="pal-r" role="listbox"></div><p class="pal-hint"><kbd>↑</kbd><kbd>↓</kbd> navegar · <kbd>Enter</kbd> abrir · <kbd>Esc</kbd> fechar</p></div>`);
   const q = $('#pal-q'), r = $('#pal-r'); let sel = 0, res = [];
   const draw = () => {
     const v = norm(q.value.trim());
-    res = (v ? all.filter(x => norm(x.t + ' ' + x.s + ' ' + (x.k||'')).includes(v)) : all.slice(0, 18)).slice(0, 40);
+    res = (v ? all.filter(x => {
+      const words = norm(x.t + ' ' + x.s + ' ' + (x.k||''));
+      return v.split(/\s+/).every(term => words.includes(term));
+    }).sort((a,b) => Number(norm(b.t).startsWith(v)) - Number(norm(a.t).startsWith(v))) : all.slice(0, 18)).slice(0, 40);
     sel = Math.min(sel, Math.max(res.length-1, 0));
     r.innerHTML = res.length ? res.map((x,i) => `<a href="${x.h}" class="${i===sel?'on':''}" data-act="closeModal">${ico(x.i)}<span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></a>`).join('') : `<p class="muted pad">Nada encontrado.</p>`;
     r.querySelector('.on')?.scrollIntoView({block:'nearest'});
   };
   q.addEventListener('input', () => { sel = 0; draw(); });
   q.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown') { sel = Math.min(sel+1, res.length-1); draw(); e.preventDefault(); }
+    if (e.key === 'ArrowDown') { sel = Math.max(0, Math.min(sel+1, res.length-1)); draw(); e.preventDefault(); }
     if (e.key === 'ArrowUp') { sel = Math.max(sel-1, 0); draw(); e.preventDefault(); }
     if (e.key === 'Enter' && res[sel]) { location.hash = res[sel].h; SA.closeModal(); }
   });
@@ -385,6 +440,13 @@ document.addEventListener('click', e => {
   const fn = SA.act[el.dataset.act]; if (fn) { if (el.tagName === 'BUTTON' || el.dataset.prevent) e.preventDefault(); fn(el, e); }
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !$('#modal').hidden) {
+    const items = $$('#modal :is(button,a[href],input,textarea,select,[tabindex]):not([disabled]):not([tabindex="-1"])').filter(el => el.getClientRects().length);
+    const first = items[0], last = items.at(-1);
+    if (items.length && (!items.includes(document.activeElement) || document.activeElement === (e.shiftKey ? first : last))) {
+      e.preventDefault(); (e.shiftKey ? last : first).focus();
+    }
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); SA.openPalette(); }
   else if (e.key === 'Escape' && !$('#modal').hidden) SA.closeModal();
   else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $('#modal').hidden) { e.preventDefault(); SA.openPalette(); }
@@ -392,8 +454,15 @@ document.addEventListener('keydown', e => {
 
 SA.boot = () => {
   shell();
-  window.addEventListener('hashchange', () => SA.render());
+  window.addEventListener('hashchange', () => { if (!$('#modal').hidden) SA.closeModal(); SA.render(); });
   SA.render();
-  SA.checkBadges();
+  SA.initStudy?.();
+  if (!SA.S.demo) SA.checkBadges();
+  else {
+    // Conquistas anteriores do perfil de exemplo já foram vistas.
+    SA.S.badges ||= {};
+    for (const b of SA.BADGES) if (b.test(SA.S)) SA.S.badges[b.id] ||= dayKey();
+    SA.save();
+  }
 };
 })();

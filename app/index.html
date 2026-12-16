@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sudo academy</title>
-<meta name="claude:search" content="Plataforma de ensino de tecnologia (academia de TI) com trilhas de carreira, cursos com aulas e quiz, arena de código estilo LeetCode, hackathons, radar de vagas com plano de estudo, construtor de currículo com análise ATS, rastreador de candidaturas, perfil e certificados. Visual profissional com barra lateral grafite, conteúdo claro, destaque azul, mapa da trilha e barra de status estilo editor de código.">
-<meta name="theme-color" content="#0f1115">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="description" content="Estude tecnologia com trilhas de carreira, aulas práticas, desafios de código e simulados de entrevista na Sudo Academy.">
+<meta name="theme-color" content="#ffffff">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('sudoacademy.theme') === 'dark' ? 'dark' : 'light'; } catch { document.documentElement.dataset.theme = 'light'; }</script>
+<link rel="preload" href="../assets/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/base.css">
 <link rel="stylesheet" href="theme.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f1115'/%3E%3Cpath d='M9 11l5 5-5 5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='16' y='20' width='8' height='2.6' rx='1.3' fill='%236b86ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="campus.css">
+<link rel="icon" href="../assets/mark.svg">
 </head>
 <body class="skin-pro">
 <div id="app"><p style="padding:40px;font-family:system-ui,sans-serif">Carregando sudo academy…</p></div>
 <script>
 window.SKIN = 'pro'; window.ASSET = '../assets/';
-window.BRAND_MARK = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f1115"/><path d="M9 11l5 5-5 5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="20" width="8" height="2.6" rx="1.3" fill="#6b86ff"/></svg>';
+window.BRAND_MARK = '<img width="35" height="34" alt="" src="../assets/mark.svg">';
 </script>
 <script src="../shared/data-catalog.js"></script>
 <script src="../shared/data-courses.js"></script>
@@ -29,6 +29,8 @@ window.BRAND_MARK = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32
 <script src="../shared/pages-market.js"></script>
 <script src="../shared/pages-career.js"></script>
 <script src="../shared/pages-home.js"></script>
+<script src="../app/study.js"></script>
+<script src="campus.js"></script>
 <script>SA.boot();</script>
 </body>
 </html>

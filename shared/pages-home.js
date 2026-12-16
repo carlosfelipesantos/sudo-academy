@@ -2,7 +2,7 @@
 (() => {
 const {$, $$, esc, ico, dayKey, addDays, hash, rng} = SA;
 const P = SA.pages, A = SA.act;
-const F = () => { const S = SA.S; S.feed = S.feed || {}; const f = S.feed; for (const k of ['likes','saved','ans','flip','follow','seen','com']) f[k] = f[k] || {}; f.posts = f.posts || []; return f; };
+const F = () => { const S = SA.S; S.feed = S.feed || {}; const f = S.feed; for (const k of ['likes','saved','ans','flip','follow','seen','com']) f[k] = f[k] || {}; f.posts = f.posts || []; f.archive ||= {}; return f; };
 SA.ui.feedTab = SA.ui.feedTab || 'foryou';
 
 /* comunidade de exemplo */
@@ -49,19 +49,19 @@ const frame = (it, body, cta = '') => {
   const f = F(), id = it.id, liked = !!f.likes[id], n = it.likes + (liked ? 1 : 0), coms = f.com[id] || [];
   const w = it.who;
   return `<article class="fp" data-id="${esc(id)}">
-    <header class="fp-h">${w.av}<div><b>${esc(w.name)}${w.verified ? `<span class="fp-ver" title="Conteúdo oficial">${ico('check')}</span>` : ''}</b><small>${esc(w.sub)} · ${it.me ? 'você' : 'há ' + ago(it.min)}</small></div>
+    <header class="fp-h">${w.av}<div><b>${esc(w.name)}${w.verified ? `<span class="fp-ver" title="Conteúdo oficial">${ico('check')}</span>` : ''}</b><small>${esc(w.sub)} · ${it.me ? 'você' : it.archived ? 'salvo' : 'há ' + ago(it.min)}</small></div>
       ${w.pid && !w.me ? `<button class="fp-follow ${f.follow[w.pid] ? 'on' : ''}" data-act="fFollow" data-id="${w.pid}">${f.follow[w.pid] ? 'Seguindo' : 'Seguir'}</button>` : ''}
       ${it.own ? `<button class="fp-x" data-act="fDel" data-id="${esc(id)}" aria-label="Apagar publicação">${ico('trash')}</button>` : ''}</header>
     ${body}
     <footer class="fp-f">
-      <button class="fp-a like ${liked ? 'on' : ''}" data-act="fLike" data-id="${esc(id)}" data-n="${it.likes}" aria-pressed="${liked}">${ico('heart')}<span>${n || ''}</span></button>
-      <button class="fp-a" data-act="fCom" data-id="${esc(id)}">${ico('message')}<span>${(it.coms + coms.length) || ''}</span></button>
+      <button class="fp-a like ${liked ? 'on' : ''}" data-act="fLike" aria-label="Curtir" data-id="${esc(id)}" data-n="${it.likes}" aria-pressed="${liked}">${ico('heart')}<span>${n || ''}</span></button>
+      <button class="fp-a" data-act="fCom" aria-label="Comentários" data-id="${esc(id)}">${ico('message')}<span>${(it.coms + coms.length) || ''}</span></button>
       <button class="fp-a save ${f.saved[id] ? 'on' : ''}" data-act="fSave" data-id="${esc(id)}" aria-label="Salvar" aria-pressed="${!!f.saved[id]}">${ico('bookmark')}</button>
       ${cta}
     </footer>
     <div class="fp-com" hidden>
       <ul>${coms.map(c => `<li>${SA.avatar(SA.S.profile, 24)}<p><b>${esc(firstName() || 'Você')}</b> ${esc(c.t)}</p></li>`).join('')}</ul>
-      <form data-id="${esc(id)}" class="fp-com-f"><input maxlength="300" placeholder="Escreva um comentário" aria-label="Comentário"><button class="btn-ghost" type="submit">${ico('send')}</button></form>
+      <form data-id="${esc(id)}" class="fp-com-f"><input maxlength="300" placeholder="Escreva um comentário" aria-label="Comentário"><button class="btn-ghost" type="submit" aria-label="Enviar comentário">${ico('send')}</button></form>
     </div>
   </article>`;
 };
@@ -126,7 +126,7 @@ const build = () => {
   const quizzes = [...c.courses.flatMap(id => SA.course(id).quiz), ...SA.COURSES.filter(x => !c.courses.includes(x.id)).flatMap(x => x.quiz)].filter(q => q.o && q.o.length);
   const freq = {}; SA.JOBS.forEach(j => j.must.forEach(t => freq[t] = (freq[t] || 0) + 1));
   const top = Object.entries(freq).sort((a,b) => b[1] - a[1]).slice(0, 6);
-  const hacks = SA.HACKS.filter(h => SA.hackStatus(h).k !== 'encerrado');
+  const hacks = SA.HACKS.filter(h => SA.hackStatus(h).k !== 'fim');
   const myCourse = SA.course(c.courses[1] || c.courses[0]);
   const techName = id => SA.tech(id)?.name || id;
   const tA = c.techs[0], tB = c.techs[1] || c.techs[0];
@@ -178,6 +178,25 @@ const build = () => {
   return {c, items, own};
 };
 
+function archivedItem(id, memo) {
+  const [key,ref]=id.split(':');
+  const base={id,min:1,likes:0,coms:0,archived:true};
+  if (key==='l') { const l=SA.lesson(ref); if(l) return {...base,kind:'clip',l,who:who.course(SA.course(l.course),'Aula curta')}; }
+  if (key==='q') { const q=SA.COURSES.flatMap(c=>c.quiz).find(q=>q.id===ref); if(q) return {...base,kind:'quiz',q,who:who.course(SA.course(q.course),'Pergunta rápida')}; }
+  if (key==='f') { const k=SA.CARDS.find(k=>k.id===ref); if(k) return {...base,kind:'flash',k,who:who.brand('Flashcard')}; }
+  if (key==='g') { const g=SA.GUIDES.find(g=>g.id===ref); if(g) return {...base,kind:'guide',g,img:'carreira',who:who.brand('Guia de carreira')}; }
+  if (key==='h') { const h=SA.HACKS.find(h=>h.id===ref); if(h) return {...base,kind:'hack',h,who:who.brand('Hackathon')}; }
+  if (key==='j') { const j=SA.JOBS.find(j=>j.id===ref); if(j) return {...base,kind:'job',j,m:SA.match(j),who:who.co(j)}; }
+  if (key==='p') { const pr=SA.PROBLEMS.find(p=>p.id===ref); if(pr) return {...base,kind:'problem',pr,who:who.brand('Arena de código')}; }
+  if (key==='s' && person(memo?.pid)) return {...base,kind:'social',text:memo.text,who:who.person(person(memo.pid)),pid:memo.pid};
+  if (key==='m' && memo) return {...base,kind:'memory',k:memo.k,t:memo.t,d:memo.d,icon:'star',who:who.brand('Lembrança')};
+  if (key==='t') {
+    const freq={}; SA.JOBS.forEach(j=>j.must.forEach(t=>freq[t]=(freq[t]||0)+1));
+    return {...base,kind:'trend',top:Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,6),who:who.brand('Radar do mercado')};
+  }
+  return null;
+}
+
 /* ---------- stories ---------- */
 const stories = c => {
   const S = c.S, streak = SA.streak(), fn = firstName(), n = c.next;
@@ -210,6 +229,7 @@ const stRender = () => {
     <button class="st-nav prev" data-act="stNav" data-d="-1" aria-label="Anterior"></button><button class="st-nav next" data-act="stNav" data-d="1" aria-label="Próximo"></button>
   </div>`;
   m.hidden = false;
+  m.querySelector('.st-x')?.focus();
   m.querySelector('.st-bars .cur b')?.addEventListener('animationend', () => stGo(1));
   const tile = document.querySelector(`.st-tile[data-id="${CSS.escape(s.id)}"]`); tile?.classList.add('seen');
 };
@@ -247,7 +267,10 @@ P.inicio = main => {
   if (!S.profile.name) return P.painel(main);
   const {c, items, own} = build(), f = F(), tab = SA.ui.feedTab, L = SA.levelOf(S.xp), streak = SA.streak();
   const st = stories(c);
-  let list = tab === 'saved' ? [...own, ...items].filter(x => f.saved[x.id])
+  // Uma troca de dia ou de trilha pode tirar um item do feed sem removê-lo dos salvos.
+  const current = new Map([...own,...items].map(x=>[x.id,x]));
+  SA.ui.feedItems = current;
+  let list = tab === 'saved' ? Object.keys(f.saved).reverse().map(id=>current.get(id) || archivedItem(id,f.archive[id])).filter(Boolean)
     : tab === 'following' ? [...own, ...items.filter(x => x.pid && f.follow[x.pid])]
     : [...own, ...items];
   const freq = {}; SA.JOBS.forEach(j => j.must.forEach(t => freq[t] = (freq[t] || 0) + 1));
@@ -255,7 +278,8 @@ P.inicio = main => {
   const sugg = PEOPLE.filter(pp => !f.follow[pp.id]).slice(0, 3);
 
   main.innerHTML = `
-  ${S.demo ? `<div class="banner">${ico('eye')}<p><b>Perfil de exemplo.</b> Esta é a home do Alex. Crie o seu para ter a sua.</p><button class="btn" data-act="onboard">Usar com meu perfil</button></div>` : ''}
+  ${SA.skin==='pro' ? SA.head('Comunidade','Explore aulas e desafios com perfis de demonstração. Suas publicações ficam neste navegador.') : ''}
+  ${S.demo && SA.skin!=='pro' ? `<div class="banner">${ico('eye')}<p><b>Perfil de exemplo.</b> As publicações e as pessoas são exemplos. Você pode criar um perfil para começar do zero.</p><button class="btn" data-act="onboard">Usar com meu perfil</button></div>` : ''}
   <div class="feed-wrap">
     <div class="feed">
       <div class="stories" role="list">${st.map(s => `<button class="st-tile ${f.seen[s.id] === dayKey() ? 'seen' : ''}" data-act="story" data-id="${esc(s.id)}" role="listitem"><span class="st-ring">${s.thumb}</span><small>${esc(s.label)}</small></button>`).join('')}</div>
@@ -294,7 +318,8 @@ P.inicio = main => {
     </aside>
   </div>`;
 
-  clearInterval(promoT); promoT = setInterval(() => { const b = $('#promo'); if (!b) return clearInterval(promoT); if (!b.matches(':hover')) promoGo(+b.dataset.i + 1); }, 6000);
+  clearInterval(promoT);
+  if (SA.skin!=='pro' && !matchMedia('(prefers-reduced-motion: reduce)').matches) promoT = setInterval(() => { const b = $('#promo'); if (!b) return clearInterval(promoT); if (!b.matches(':hover, :focus-within') && !document.hidden) promoGo(+b.dataset.i + 1); }, 6000);
 
   /* rolagem infinita, com fim tranquilo */
   let shown = Math.min(PAGE, list.length);
@@ -329,13 +354,23 @@ const bindCom = () => { if (comBound || !mainEl()) return; mainEl().addEventList
 A.fTab = el => { SA.ui.feedTab = el.dataset.t; SA.render(); };
 A.fLike = el => { const f = F(), id = el.dataset.id; f.likes[id] = !f.likes[id]; if (!f.likes[id]) delete f.likes[id]; SA.save();
   el.classList.toggle('on', !!f.likes[id]); el.setAttribute('aria-pressed', !!f.likes[id]); el.querySelector('span').textContent = (+el.dataset.n + (f.likes[id] ? 1 : 0)) || ''; };
-A.fSave = el => { const f = F(), id = el.dataset.id; f.saved[id] = !f.saved[id]; if (!f.saved[id]) delete f.saved[id]; SA.save();
+A.fSave = el => {
+  const f = F(), id = el.dataset.id, item=SA.ui.feedItems.get(id);
+  if (f.saved[id]) {
+    delete f.saved[id]; delete f.archive[id];
+  } else {
+    f.saved[id]=true;
+    if (item?.kind==='social') f.archive[id]={pid:item.pid,text:item.text};
+    if (item?.kind==='memory') f.archive[id]={k:item.k,t:item.t,d:item.d};
+  }
+  SA.save();
+  if (SA.ui.feedTab==='saved') SA.render(true);
   el.classList.toggle('on', !!f.saved[id]); el.setAttribute('aria-pressed', !!f.saved[id]); SA.toast(f.saved[id] ? 'Salvo. Está na aba Salvos.' : 'Removido dos salvos'); };
 A.fCom = el => { const box = el.closest('.fp').querySelector('.fp-com'); box.hidden = !box.hidden; if (!box.hidden) box.querySelector('input').focus(); };
 A.fFollow = el => { const f = F(), id = el.dataset.id; f.follow[id] = !f.follow[id]; if (!f.follow[id]) delete f.follow[id]; SA.save();
   $$(`.fp-follow[data-id="${id}"]`).forEach(b => { b.classList.toggle('on', !!f.follow[id]); b.textContent = f.follow[id] ? 'Seguindo' : 'Seguir'; });
   SA.toast(f.follow[id] ? `Seguindo ${person(id).name}` : `Deixou de seguir ${person(id).name}`); };
-A.fDel = el => { const f = F(); f.posts = f.posts.filter(x => x.id !== el.dataset.id); SA.save(); el.closest('.fp').remove(); SA.toast('Publicação apagada'); };
+A.fDel = el => { const f = F(); for (const k of ['saved','archive','likes','com']) delete f[k][el.dataset.id]; f.posts = f.posts.filter(x => x.id !== el.dataset.id); SA.save(); el.closest('.fp').remove(); SA.toast('Publicação apagada'); };
 A.fFlip = el => { const f = F(), id = el.dataset.id; f.flip[id] = !f.flip[id]; SA.save(); el.classList.toggle('on', !!f.flip[id]); el.setAttribute('aria-pressed', !!f.flip[id]); el.querySelector('em').textContent = f.flip[id] ? 'Toque para esconder' : 'Você sabe o que é? Toque para ver'; };
 A.fAns = el => { const f = F(), id = el.dataset.id, i = +el.dataset.i; if (f.ans[id] !== undefined) return;
   const q = SA.COURSES.flatMap(c => c.quiz).find(x => x.id === id); if (!q) return;

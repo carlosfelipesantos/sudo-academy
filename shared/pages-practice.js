@@ -15,10 +15,10 @@ P.quiz = main => {
 P['quiz-'] = (main, id) => {
   clearInterval(QT);
   if (QZ && QZ.saved && SA.prevRoute !== SA.curRoute) QZ = null;
-  if (!QZ || QZ.id !== id) {
+  if (!QZ || QZ.id !== id || QZ.owner !== SA.S) {
     const pool = id === 'relampago' ? SA.COURSES.flatMap(c => c.quiz) : (SA.course(id)?.quiz || []);
     if (!pool.length) return P.quiz(main);
-    QZ = {id, qs: [...pool].sort(() => .5 - Math.random()).slice(0, 10), i:0, ok:0, ans:null, t0:Date.now()};
+    QZ = {id, qs: [...pool].sort(() => .5 - Math.random()).slice(0, 10), i:0, ok:0, ans:null, answers:[], t0:Date.now(), owner:SA.S};
   }
   const title = id === 'relampago' ? 'Quiz relâmpago' : SA.course(id).title;
   if (QZ.i >= QZ.qs.length) return quizEnd(main, title);
@@ -37,12 +37,12 @@ P['quiz-'] = (main, id) => {
   }
 };
 document.addEventListener('keydown', e => {
-  if (!QZ || !location.hash.startsWith('#quiz-') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (!QZ || !$('#modal').hidden || !location.hash.startsWith('#quiz-') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const k = 'abcd'.indexOf(e.key.toLowerCase());
   if (k >= 0 && QZ.ans === null && QZ.qs[QZ.i]?.o[k]) $$('.opt')[k]?.click();
 });
 A.quizAns = el => { clearInterval(QT); const k = +el.dataset.k, q = QZ.qs[QZ.i]; QZ.ans = k; if (k === q.a) QZ.ok++; SA.render(true); };
-A.quizNext = () => { QZ.i++; QZ.ans = null; SA.render(true); };
+A.quizNext = () => { QZ.answers[QZ.i]=QZ.ans; QZ.i++; QZ.ans = null; SA.render(true); };
 A.quizAgain = () => { QZ = null; SA.render(true); };
 function quizEnd(main, title) {
   const S = SA.S, n = QZ.qs.length, ok = QZ.ok;
@@ -54,11 +54,19 @@ function quizEnd(main, title) {
   const secs = Math.round((Date.now() - QZ.t0)/1000);
   const best = S.quiz[QZ.id] || {best:ok, total:n};
   const course = SA.course(QZ.id);
+  const missed = QZ.qs.map((q,i)=>({q,i,answer:QZ.answers[i]})).filter(({q,answer})=>q.a!==answer);
+  const review = missed.length ? `<section class="quiz-review"><h2>Para revisar (${missed.length})</h2>
+    ${missed.map(({q,i,answer})=>`<details class="card"><summary>${i+1}. ${esc(q.q)}</summary>
+      <p class="no">${answer===-1?'Tempo esgotado':'Sua resposta foi “'+esc(q.o[answer])+'”'}</p>
+      <p><b>Resposta correta</b> · ${esc(q.o[q.a])}</p>
+      <p>${SA.inline(q.e)}</p>
+      <a class="link" href="#curso-${q.course}">Revisar ${esc(SA.course(q.course).title)} ${ico('right')}</a>
+    </details>`).join('')}</section>` : '';
   main.innerHTML = `<nav class="crumbs"><a href="#quiz">Quiz</a><span>/</span>${esc(title)}</nav>
   <div class="card center-card result"><div class="big-score">${SA.ring(ok/n, 140, ok+'/'+n)}</div>
   <h2>${ok===n?'Gabaritou!':ok/n>=.7?'Mandou bem':ok/n>=.4?'Bom começo':'Hora de revisar'}</h2>
   <p class="muted">${ok} de ${n} corretas em ${Math.floor(secs/60)} min ${secs%60} s · +${ok*5} XP · melhor resultado: ${best.best}/${best.total}</p>
-  <div class="row gap center"><button class="btn" data-act="quizAgain">${ico('refresh')}Tentar de novo</button>${course?`<a class="btn-ghost" href="#curso-${course.id}">Revisar o curso</a>`:''}<a class="btn-ghost" href="#quiz">Outros quizzes</a></div></div>`;
+  <div class="row gap center"><button class="btn" data-act="quizAgain">${ico('refresh')}Tentar de novo</button>${course?`<a class="btn-ghost" href="#curso-${course.id}">Revisar o curso</a>`:''}<a class="btn-ghost" href="#quiz">Outros quizzes</a></div></div>${review}`;
 }
 
 /* ======================= ARENA ======================= */
@@ -124,29 +132,34 @@ P['problema-'] = (main, id) => {
     <section class="ide-right"><div class="editor card"><div class="ed-head"><span>${ico('code')}solucao.js</span><span class="muted">JavaScript · Ctrl+Enter executa</span></div>
       <div class="ed-body"><pre class="gutter" id="gut" aria-hidden="true"></pre><textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor de código">${esc(code)}</textarea></div>
       <div class="ed-foot"><button class="btn-ghost sm" data-act="resetCode" data-id="${id}">${ico('refresh')}Resetar</button><span class="grow"></span><button class="btn" data-act="runCode" data-id="${id}">${ico('play')}Executar testes</button></div></div>
-      <div class="card console" id="out"><p class="muted">${ico('terminal')} Execute para ver o resultado dos ${p.tests.length} testes.</p></div></section>
+      <div class="card console" id="out" role="status"><p class="muted">${ico('terminal')} Execute para ver o resultado dos ${p.tests.length} testes.</p></div></section>
   </div>`;
   const ed = $('#ed'), gut = $('#gut');
   const lines = () => { gut.textContent = ed.value.split('\n').map((_,i) => i+1).join('\n'); };
-  lines(); let t;
-  ed.addEventListener('input', () => { lines(); clearTimeout(t); t = setTimeout(() => { SA.S.code[id] = ed.value; SA.save(); }, 300); });
+  lines();
+  ed.addEventListener('input', () => { lines(); SA.S.code[id] = ed.value; SA.save(); });
   ed.addEventListener('scroll', () => gut.scrollTop = ed.scrollTop);
   ed.addEventListener('keydown', e => {
-    if (e.key === 'Tab') { e.preventDefault(); const s = ed.selectionStart; ed.setRangeText('  ', s, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
+    if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); const s = ed.selectionStart; ed.setRangeText('  ', s, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); A.runCode({dataset:{id}}); }
     if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { const s = ed.selectionStart; const line = ed.value.slice(0, s).split('\n').pop(); const ind = line.match(/^\s*/)[0] + (/[{[(]\s*$/.test(line) ? '  ' : ''); e.preventDefault(); ed.setRangeText('\n' + ind, s, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
   });
 };
 A.hint = el => { PS[el.dataset.id].hints++; SA.render(true); };
 A.showSol = el => { PS[el.dataset.id].sol = true; SA.render(true); };
-A.resetCode = el => { const p = SA.PROBLEMS.find(x => x.id===el.dataset.id); delete SA.S.code[p.id]; SA.save(); SA.render(true); };
+A.resetCode = el => {
+  const p = SA.PROBLEMS.find(x => x.id===el.dataset.id);
+  if ($('#ed').value===p.starter) return;
+  SA.modal('<h2>Restaurar o código inicial?</h2><p>Você perderá as alterações feitas neste desafio.</p><div class="row gap"><button class="btn-ghost" autofocus data-act="closeModal">Cancelar</button><button class="btn danger" id="reset-editor">Restaurar</button></div>');
+  $('#reset-editor').onclick=()=>{ delete SA.S.code[p.id]; SA.save(); SA.closeModal(); SA.render(true); };
+};
 A.runCode = el => {
   const id = el.dataset.id, p = SA.PROBLEMS.find(x => x.id===id), code = $('#ed').value, out = $('#out');
   SA.S.code[id] = code; SA.save();
   out.innerHTML = `<p class="muted">${ico('timer')} Executando…</p>`;
-  const my = ++runSeq;
+  const my = ++runSeq, owner = SA.S;
   runTests(code, p, r => {
-    if (my !== runSeq) return;
+    if (my !== runSeq || owner !== SA.S) return;
     curW = null;
     const here = SA.route().param === id && document.body.contains(out);
     PS[id].tries++;
@@ -157,7 +170,7 @@ A.runCode = el => {
     out.innerHTML = `<div class="run-sum ${all?'ok':'no'}">${ico(all?'check':'x')}<b>${ok}/${r.res.length} testes passaram</b></div>
       <ol class="tests">${r.res.map((x,i) => `<li class="${x.ok?'ok':'no'}"><span>${ico(x.ok?'check':'x')}Teste ${i+1}</span><code>${esc(p.fn)}(${esc(x.args.map(a => JSON.stringify(a)).join(', '))})</code>${x.ok?`<small>${x.ms<1?'<1':Math.round(x.ms)} ms</small>`:`<div class="diffbox"><small>esperado</small><code>${esc(fmt(x.exp))}</code><small>${x.err?'erro':'recebido'}</small><code>${esc(x.err || fmt(x.got))}</code></div>`}</li>`).join('')}</ol>
       ${r.logs.length?`<details open><summary>console.log</summary><pre>${esc(r.logs.join('\n'))}</pre></details>`:''}`;
-    if (all && !SA.S.solved[id]) { SA.S.solved[id] = Date.now(); SA.save(); SA.addXP(p.xp, 'problema resolvido'); setTimeout(() => SA.render(true), 1200); }
+    if (all && !SA.S.solved[id]) { SA.S.solved[id] = Date.now(); SA.save(); SA.addXP(p.xp, 'problema resolvido'); const tag=document.createElement('span'); tag.className='done-pill'; tag.innerHTML=ico('check')+'Resolvido'; $('.ide-left .row').append(tag); }
   });
 };
 

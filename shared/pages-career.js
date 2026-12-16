@@ -233,10 +233,11 @@ P.perfil = main => {
     <h3 class="sub">Avatar</h3><div class="row gap">${SA.avatar(p, 72)}<div class="seg"><button class="${p.avatar.style==='pixel'?'on':''}" data-act="avStyle" data-v="pixel">Pixel</button><button class="${p.avatar.style==='initials'?'on':''}" data-act="avStyle" data-v="initials">Iniciais</button></div><button class="btn-ghost" data-act="avSeed">${ico('refresh')}Gerar outro</button></div>
     <h3 class="sub">Cor de destaque da plataforma</h3><div class="swatches">${ACCENTS.map(c => `<button class="sw ${p.accent===c?'on':''}" style="--s:${c||'var(--acc0)'}" data-act="accent" data-v="${c}" aria-label="${c||'Padrão da versão'}">${c?'':'<small>padrão</small>'}</button>`).join('')}</div>
     <h3 class="sub">Capa</h3><div class="covers">${COVERS.map(([id,n]) => `<button class="cov cover-${id} ${p.cover===id?'on':''}" data-act="cover" data-v="${id}"><span class="pc-cover"></span><small>${n}</small></button>`).join('')}</div>
-    <h3 class="sub">Seus dados</h3><div class="row gap"><button class="btn-ghost sm" data-act="exportData">${ico('copy')}Copiar backup (JSON)</button><button class="btn-ghost sm" data-act="importData">${ico('refresh')}Restaurar backup</button><button class="btn-ghost sm danger" data-act="resetAll">${ico('trash')}Apagar tudo</button></div>
+    <h3 class="sub">Seus dados</h3><div class="row gap">${SA.act.downloadBackup?`<button class="btn-ghost sm" data-act="downloadBackup">${ico('download')}Baixar backup</button>`:''}<button class="btn-ghost sm" data-act="exportData">${ico('copy')}Copiar backup (JSON)</button><button class="btn-ghost sm" data-act="importData">${ico('refresh')}Restaurar backup</button><button class="btn-ghost sm danger" data-act="resetAll">${ico('trash')}Apagar tudo</button></div>
     <p class="note">Tudo fica salvo neste navegador. Use o backup para levar seu progresso para outro computador.</p></section></div>`;
   $('#pf').addEventListener('submit', e => {
     e.preventDefault();
+    if (p.goal!==$('#pf-goal').value) S.resumeTrack=true;
     ['name','handle','title','city','email','phone','github','linkedin','site','bio','goal'].forEach(k => p[k] = $('#pf-'+k).value.trim());
     p.hours = +$('#pf-hours').value || 8; p.openToWork = $('#pf-otw').checked; S.demo = false;
     SA.save(); SA.toast('Perfil salvo'); SA.checkBadges(); SA.render(true);
@@ -248,8 +249,12 @@ A.accent = el => { SA.S.profile.accent = el.dataset.v; SA.save(); SA.render(true
 A.cover = el => { SA.S.profile.cover = el.dataset.v; SA.save(); SA.render(true); };
 A.exportData = () => { navigator.clipboard?.writeText(JSON.stringify(SA.S)).then(() => SA.toast('Backup copiado. Cole em um arquivo .json para guardar.'), () => SA.toast('Não foi possível copiar')); };
 A.importData = () => {
-  SA.modal(`<h2>Restaurar backup</h2><p class="muted">Cole o conteúdo do backup (JSON). Isso substitui o progresso atual deste navegador.</p><form id="imf" class="form"><textarea id="imt" rows="8" autofocus></textarea><div class="row gap"><button class="btn">Restaurar</button></div></form>`);
-  $('#imf').addEventListener('submit', e => { e.preventDefault(); try { const s = JSON.parse($('#imt').value); if (!s.profile || !s.done) throw 0; SA.S = Object.assign(SA.S, s); SA.save(); SA.closeModal(); SA.toast('Backup restaurado'); SA.render(); } catch { SA.toast('Conteúdo inválido'); } });
+  SA.modal(`<h2>Restaurar backup</h2><p class="muted">Cole o conteúdo do backup (JSON). Isso substitui o progresso atual deste navegador.</p><form id="imf" class="form"><label>Arquivo JSON<input id="im-file" type="file" accept=".json,application/json"></label><label>Ou cole o texto do backup<textarea id="imt" rows="8" autofocus></textarea></label><div class="row gap"><button class="btn">Restaurar</button></div></form>`);
+  $('#im-file').onchange=async e=>{
+    const f=e.target.files[0]; if (!f) return;
+    try { $('#imt').value=await f.text(); } catch { SA.toast('Não foi possível ler o arquivo'); }
+  };
+  $('#imf').addEventListener('submit', e => { e.preventDefault(); try { const s = JSON.parse($('#imt').value); if (!s.profile || !s.done) throw 0; SA.restore(s); SA.closeModal(); SA.toast('Backup restaurado'); SA.render(); } catch { SA.toast('Conteúdo inválido'); } });
 };
 A.resetAll = () => {
   SA.modal(`<h2>Apagar todo o progresso?</h2><p>Aulas, XP, certificados, currículo e candidaturas deste navegador serão apagados. Não dá para desfazer, a não ser com um backup.</p><div class="row gap"><button class="btn danger" data-act="resetYes">Apagar tudo</button><button class="btn-ghost" data-act="resetDemo">Voltar ao perfil de exemplo</button><button class="btn-ghost" data-act="closeModal">Cancelar</button></div>`);

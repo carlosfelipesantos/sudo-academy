@@ -59,8 +59,8 @@ P.painel = main => {
   if (!p.name) {
     main.innerHTML = `<section class="me-empty"><div>
       <p class="kicker">Primeiro acesso</p>
-      <h1>Esta tela vai ser sua.</h1>
-      <p class="lead">Conte quem você é e onde quer chegar. A partir disso, esta página passa a mostrar o quanto falta para a sua vaga, o que fazer hoje e como você está evoluindo.</p>
+      <h1>Configure seus estudos</h1>
+      <p class="lead">Escolha uma trilha e defina quanto tempo quer dedicar aos estudos. Você pode mudar essas opções no perfil.</p>
       <ol class="me-steps"><li><b>Seu objetivo</b><span>A área em que você quer trabalhar, ou o teste do orientador se ainda não sabe.</span></li><li><b>Seu ritmo</b><span>Quantas horas por semana você tem. O plano se ajusta a isso.</span></li><li><b>Seu ponto de partida</b><span>O que você já sabe, para não estudar o que já domina.</span></li></ol>
       <div class="row gap"><button class="btn" data-act="onboard">Montar minha jornada</button><a class="btn-ghost" href="#orientador">Ainda não sei a área</a></div></div>
       <div class="me-media">${SA.photo('welcome', 'me-photo')}</div></section>`;
@@ -90,7 +90,7 @@ P.painel = main => {
   const todayN = S.act[dayKey()] || 0, streak = SA.streak();
   const week = [...Array(7)].map((_,i) => S.act[dayKey(addDays(new Date(), i-6))] || 0);
   const wk = ts => ts > now - 7*DAY;
-  const weekMin = Object.entries(S.done).filter(([,ts]) => wk(ts)).reduce((s,[id]) => s + (SA.lesson(id)?.min||0)*3, 0);
+  const weekMin = SA.weekMinutes();
   const goalMin = (p.hours || 8) * 60, weekPct = Math.min(1, weekMin / goalMin);
   const hrs = m => (Math.round(m / 6) / 10).toLocaleString('pt-BR');
   const wins = {
@@ -149,7 +149,7 @@ P.painel = main => {
       ${SA.avatar(p, 56)}
       <div>
         <p class="kicker">${new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'})}</p>
-        <h1>Seu painel</h1>
+        <h1>Meu progresso</h1>
         <p class="lead">${lead}</p>
       </div>
     </div>
@@ -176,7 +176,7 @@ P.painel = main => {
       <a class="btn mc-go" href="#hackathons">Ver hackathons</a></div>`}
 
     <article class="card me-week2">
-      <header><h2>Sua semana</h2><span class="muted">meta de ${p.hours || 8} h</span></header>
+      <header><h2>Últimos 7 dias</h2><span class="muted">meta de ${p.hours || 8} h</span></header>
       <div class="mw-body">
         ${SA.ring(weekPct, 92, `${Math.round(weekPct*100)}%`)}
         <div><b>${hrs(weekMin)} h</b> de ${p.hours || 8} h estudadas<br><span class="muted">${weekPct >= 1 ? 'Meta batida. Pode descansar sem culpa.' : `Faltam ${hrs(goalMin - weekMin)} h: ${(goalMin - weekMin) / 7 < 60 ? "menos de 1 h" : "cerca de " + Math.round((goalMin - weekMin) / 420) + " h"} por dia, sem pressa.`}</span></div>
@@ -250,9 +250,9 @@ SA.badgeHTML = (b, locked) => `<div class="badge ${locked?'locked':''}">${ico(lo
 /* onboarding */
 A.onboard = () => {
   const p = SA.S.demo ? {} : SA.S.profile;
-  SA.modal(`<h2>Vamos montar sua jornada</h2><p class="muted">Leva 30 segundos. Você pode mudar tudo depois no perfil.</p>
+  SA.modal(`<h2>Perfil de estudante</h2><p class="muted">Defina seu ponto de partida e sua meta semanal.</p>
   <form id="ob" class="form">
-    <label>Seu nome<input id="ob-name" required value="${esc(p.name||'')}" autofocus autocomplete="name"></label>
+    <label>Seu nome<input id="ob-name" required pattern=".*\\S.*" maxlength="80" value="${esc(p.name||'')}" autofocus autocomplete="name"></label>
     <label>Onde você está hoje?<select id="ob-level">
       <option value="zero">Nunca programei</option><option value="estudando" selected>Estudo há pouco tempo</option><option value="ti">Já trabalho com TI</option><option value="transicao">Venho de outra área</option></select></label>
     <label>Área de interesse<select id="ob-goal"><option value="">Ainda não sei — quero fazer o teste</option>${SA.TRACKS.map(t => `<option value="${t.id}" ${p.goal===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
@@ -304,26 +304,42 @@ P['trilha-'] = (main, id) => {
         <li class="${cert?'done':''}"><span class="rm-dot">${ico('award')}</span><div class="rm-card"><b>Certificado da trilha</b><span class="muted">${cert?`Emitido em ${fmtDate(cert.date)} · <a href="#cert-${cert.code}">ver certificado</a>`:'Emitido automaticamente ao concluir todas as aulas'}</span></div></li></ol>
     </section>
     <aside class="stack-col">
-      <div class="card"><h2>${ico('flag')}Projetos-marco</h2><ul class="plain">${t.projects.map(([a,b]) => `<li><b>${esc(a)}</b><span class="muted">${esc(b)}</span></li>`).join('')}</ul><p class="note">Use os projetos no portfólio e no currículo.</p></div>
+      <div class="card"><h2>${ico('flag')}Projetos da trilha</h2><ul class="plain">${t.projects.map(([a,b]) => `<li><b>${esc(a)}</b><span class="muted">${esc(b)}</span></li>`).join('')}</ul><p class="note">Use os projetos no portfólio e no currículo.</p></div>
       <div class="card"><h2>${ico('cube')}Você vai dominar</h2><div class="chips">${[...new Set([...area.core, ...area.plus.slice(0,3)])].map(x => SA.chip(x)).join('')}</div></div>
       <div class="card"><h2>${ico('radar')}No mercado</h2><p><b class="big">${jobs.length}</b> vagas de exemplo em ${esc(area.name)}</p><p class="muted">Faixa de referência: ${SA.brl(area.salary[0])} a ${SA.brl(area.salary[2])}</p><a class="btn-ghost" href="#mercado" data-act="filterArea" data-id="${area.id}">Ver vagas da área</a></div>
     </aside>
   </div>`;
 };
-A.setGoal = el => { SA.S.profile.goal = el.dataset.id; SA.save(); SA.toast('Trilha principal definida'); SA.render(true); };
+A.setGoal = el => { SA.S.profile.goal = el.dataset.id; SA.S.resumeTrack = true; SA.save(); SA.toast('Trilha principal definida'); SA.render(true); };
 
 /* ======================= CURSOS ======================= */
 P.cursos = main => {
   const lv = ['todos','Iniciante','Intermediário','Avançado'];
   main.innerHTML = SA.head('Cursos', `${SA.COURSES.length} cursos, ${SA.LESSONS.length} aulas com exemplos de código, checkpoints, quiz e certificado.`) +
-  `<div class="toolbar"><label class="search">${ico('search')}<input id="c-q" placeholder="Buscar curso ou tecnologia" value="${esc(SA.ui.courseQ)}"></label>
+  `<div class="toolbar"><label class="search">${ico('search')}<input aria-label="Buscar curso ou tecnologia" type="search" id="c-q" placeholder="Buscar curso ou tecnologia" value="${esc(SA.ui.courseQ)}"></label>
    <div class="seg" role="group" aria-label="Nível">${lv.map(l => `<button class="${SA.ui.courseLvl===l?'on':''}" data-act="courseLvl" data-v="${l}">${l==='todos'?'Todos':l}</button>`).join('')}</div></div>
+   <div class="catalog-options"><select id="course-state" aria-label="Filtrar progresso">
+     <option value="all">Todos os cursos</option><option value="started">Em andamento</option><option value="finished">Concluídos</option><option value="new">Não iniciados</option>${SA.studyBookmark?'<option value="saved">Salvos</option>':''}
+   </select><select id="course-sort" aria-label="Ordenar cursos"><option value="default">Ordem sugerida</option><option value="title">Nome de A a Z</option><option value="short">Mais curtos</option></select>
+   <span id="course-count" class="muted" role="status"></span></div>
    <div id="c-grid" class="grid-courses"></div>`;
+  $('#course-state').value = SA.ui.courseState || 'all';
+  $('#course-sort').value = SA.ui.courseSort || 'default';
   const draw = () => {
     const q = SA.norm(SA.ui.courseQ);
     const list = SA.COURSES.filter(c => (SA.ui.courseLvl==='todos' || c.level===SA.ui.courseLvl) && (!q || SA.norm(c.title+' '+c.desc+' '+SA.tech(c.tech).name).includes(q)));
-    $('#c-grid').innerHTML = list.length ? list.map(SA.courseCard).join('') : SA.empty('Nenhum curso encontrado.');
+    const selected = list.filter(c=>{
+      const p=SA.courseProg(c.id);
+      return ({all:true,started:p>0 && p<1,finished:p===1,new:!p,saved:SA.S.library.includes(c.id)})[$('#course-state').value];
+    });
+    if (SA.ui.courseSort==='title') selected.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
+    if (SA.ui.courseSort==='short') selected.sort((a,b)=>SA.hours(a)-SA.hours(b));
+    $('#course-count').textContent=selected.length+(selected.length===1?' curso':' cursos');
+    $('#c-grid').innerHTML = selected.length ? selected.map(SA.courseCard).join('') : SA.empty('Nenhum curso encontrado.', '<button class="btn-ghost" data-act="clearCourses">Limpar filtros</button>');
   };
+  $('#course-sort').onchange=e=>{SA.ui.courseSort=e.target.value; draw();};
+  $('#course-state').onchange=e=>{SA.ui.courseState=e.target.value; draw();};
+  A.clearCourses=()=>{ Object.assign(SA.ui,{courseLvl:'todos',courseState:'all',courseSort:'default',courseQ:''}); P.cursos(main); };
   $('#c-q').addEventListener('input', e => { SA.ui.courseQ = e.target.value; draw(); });
   draw();
 };
@@ -339,7 +355,7 @@ P['curso-'] = (main, id) => {
   const tracks = SA.TRACKS.filter(tr => tr.courses.includes(c.id));
   main.innerHTML = `<nav class="crumbs"><a href="#cursos">Cursos</a><span>/</span>${esc(c.title)}</nav>
   ${SA.coverStrip(SA.courseImg(c))}
-  <header class="page-head course-head" style="--c:${t.color}"><div class="head-logo">${SA.logo(t.id,'xl')}</div><div><div class="row gap">${SA.lvl(c)}${SA.chip(t.id)}</div><h1>${esc(c.title)}</h1><p class="lead">${esc(c.desc)}</p>
+  <header class="page-head course-head" style="--c:${t.color}"><div class="head-logo">${SA.logo(t.id,'xl')}</div><div><div class="row gap">${SA.lvl(c)}${SA.studyBookmark?`<a class="course-tech" href="#tech-${t.id}">${esc(t.name)}</a>${SA.studyBookmark(c.id)}`:SA.chip(t.id)}</div><h1>${esc(c.title)}</h1><p class="lead">${esc(c.desc)}</p>
    <div class="row gap">${next?`<a class="btn" href="#aula-${next.id}">${ico('play')}${p?'Continuar':'Começar curso'}</a>`:`<a class="btn" href="#aula-${c.lessons[0].id}">${ico('refresh')}Revisar</a>`}
    <a class="btn-ghost" href="#quiz-${c.id}">${ico('quiz')}Quiz do curso${q?` · melhor ${q.best}/${q.total}`:''}</a>
    ${cert?`<a class="btn-ghost" href="#cert-${cert.code}">${ico('award')}Ver certificado</a>`:''}</div></div>
@@ -359,17 +375,19 @@ P['curso-'] = (main, id) => {
 /* ======================= AULA ======================= */
 P['aula-'] = (main, id) => {
   const l = SA.lesson(id); if (!l) return P.cursos(main);
+  document.title = l.t + ' · Sudo Academy';
   const S = SA.S, c = SA.course(l.course), i = l.n - 1;
+  SA.visitLesson?.(id);
   const prev = c.lessons[i-1], nxt = c.lessons[i+1];
   const q = c.quiz[i % c.quiz.length];
   main.innerHTML = `<nav class="crumbs"><a href="#cursos">Cursos</a><span>/</span><a href="#curso-${c.id}">${esc(c.title)}</a><span>/</span>Aula ${l.n}</nav>
   <div class="lesson-wrap"><article class="lesson">
-    <header><p class="kicker">Aula ${l.n} de ${c.lessons.length} · ${l.min} min</p><h1>${esc(l.t)}</h1></header>
+    <header><div class="lesson-options"><p class="kicker">Aula ${l.n} de ${c.lessons.length} · ${l.min} min</p>${SA.lessonMode?.()||''}</div><h1>${esc(l.t)}</h1></header>
     ${SA.player(l, c)}
     <div class="prose">${SA.md(l.body)}</div>
     <section class="checkpoint card" id="cp"><h2>${ico('quiz')}Checkpoint</h2><p><b>${esc(q.q)}</b></p>
       <div class="opts">${q.o.map((o,k) => `<button class="opt" data-act="checkpoint" data-k="${k}" data-a="${q.a}">${esc(o)}</button>`).join('')}</div><p id="cp-fb" class="fb" hidden></p></section>
-    <section class="card notes"><h2>${ico('edit')}Minhas anotações</h2><textarea id="note" rows="4" placeholder="Escreva com suas palavras o que aprendeu. Salva sozinho.">${esc(S.notes[l.id]||'')}</textarea></section>
+    <section class="card notes"><header><h2>${ico('edit')}Minhas anotações</h2><small class="muted" id="note-status" aria-live="polite"></small>${SA.studyBookmark?'<button class="btn-ghost sm" data-act="openNotes">Abrir caderno</button>':''}</header><textarea aria-label="Minhas anotações" id="note" rows="4" placeholder="Escreva com suas palavras o que aprendeu. Salva sozinho.">${esc(S.notes[l.id]||'')}</textarea></section>
     <div class="lesson-nav">
       ${prev?`<a class="btn-ghost" href="#aula-${prev.id}">${ico('left')}Anterior</a>`:'<span></span>'}
       ${S.done[l.id]?`<span class="done-pill">${ico('check')}Aula concluída</span>`:`<button class="btn" data-act="lessonDone" data-id="${l.id}">${ico('check')}Concluir aula · +10 XP</button>`}
@@ -379,11 +397,16 @@ P['aula-'] = (main, id) => {
   <aside class="lesson-side"><div class="card sticky"><h2><a href="#curso-${c.id}">${esc(c.title)}</a></h2>${SA.bar(SA.courseProg(c.id)*100)}
     <ol class="lesson-list compact">${c.lessons.map(x => `<li class="${S.done[x.id]?'done':''} ${x.id===l.id?'cur':''}"><a href="#aula-${x.id}"><span class="ll-n">${S.done[x.id]?ico('check'):x.n}</span><b>${esc(x.t)}</b></a></li>`).join('')}</ol></div></aside></div>`;
   SA.playerInit(l, c);
-  let t; $('#note').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { SA.S.notes[l.id] = e.target.value; SA.save(); }, 400); });
+  if ($('.reading-toggle')?.getAttribute('aria-pressed')==='true') $('#vp').hidden=true;
+  $('#note').addEventListener('input', e => {
+    if (e.target.value.trim()) SA.S.notes[l.id]=e.target.value;
+    else delete SA.S.notes[l.id];
+    $('#note-status').textContent = SA.save() ? "Salvo neste navegador" : "Sem espaço para salvar";
+  });
 };
 A.lessonDone = el => {
   const id = el.dataset.id; if (SA.S.done[id]) return;
-  SA.S.done[id] = Date.now(); SA.save(); SA.addXP(10, 'aula concluída');
+  delete SA.S.watch[id]; SA.S.done[id] = Date.now(); SA.save(); SA.addXP(10, 'aula concluída');
   const l = SA.lesson(id); const c = SA.course(l.course);
   SA.issueCerts();
   if (SA.courseProg(c.id) === 1) SA.toast('Curso concluído! Certificado emitido.', 'badge');
@@ -396,7 +419,7 @@ A.checkpoint = el => {
   const fb = $('#cp-fb'); fb.hidden = false;
   const l = SA.route().param; const c = SA.course(SA.lesson(l).course); const q = c.quiz[(SA.lesson(l).n-1) % c.quiz.length];
   fb.className = 'fb ' + (k===a?'ok':'no'); fb.innerHTML = (k===a?'<b>Isso!</b> ':'<b>Quase.</b> ') + SA.inline(q.e);
-  if (k===a) SA.log(1);
+  if (k===a) { SA.log(1); SA.save(); SA.paintChrome(); }
 };
 
 /* ======================= CATÁLOGO ======================= */
@@ -530,7 +553,7 @@ P.flashcards = main => {
   const due = SA.CARDS.filter(c => !S.cards[c.id] || S.cards[c.id].due <= now);
   const boxes = [1,2,3,4,5].map(b => SA.CARDS.filter(c => (S.cards[c.id]?.box||0) === b).length);
   const cats = [...new Set(SA.CARDS.map(c => c.c))];
-  if (!FC || FC.done) FC = {q: due.sort(() => .5 - Math.random()).slice(0, 15), i:0, flip:false, right:0};
+  if (!FC || FC.owner!==S || (FC.done && SA.prevRoute!==SA.curRoute)) FC = {q: due.sort(() => .5 - Math.random()).slice(0, 15), i:0, flip:false, right:0, owner:S};
   const c = FC.q[FC.i];
   main.innerHTML = SA.head('Flashcards', 'Repetição espaçada (método Leitner): o que você acerta volta mais tarde; o que erra volta logo. Cinco minutos por dia fixam os conceitos que caem em entrevista.') +
   `<div class="split"><section>
@@ -538,12 +561,16 @@ P.flashcards = main => {
       <div class="f-front"><small>${esc(c.c)} · ${FC.i+1} de ${FC.q.length}</small><h2>${esc(c.t)}</h2><p class="muted">Explique em voz alta. Depois clique para virar.</p></div>
       <div class="f-back"><small>${esc(c.t)}</small><p>${esc(c.d)}</p></div></div>
       <div class="row gap center">${FC.flip ? `<button class="btn-ghost" data-act="cardAns" data-ok="0">${ico('x')}Errei</button><button class="btn" data-act="cardAns" data-ok="1">${ico('check')}Acertei</button>` : `<button class="btn" data-act="flip">Virar cartão</button>`}</div>`
+   : FC.done ? `<div class="card center-card"><h2>Rodada concluída</h2>
+      <p>Você acertou ${FC.right} de ${FC.q.length} cartões. Os que errou voltam na próxima revisão.</p>
+      <div class="row gap center">${due.length?'<button class="btn" data-act="moreCards">Revisar mais cartões</button>':''}<a class="btn-ghost" href="#inicio">Voltar ao início</a></div></div>`
    : `<div class="card center-card"><h2>Revisão em dia</h2><p class="muted">Nenhum cartão pendente agora. Volte amanhã ou estude o glossário abaixo.</p></div>`}
   </section><aside class="stack-col"><div class="card"><h2>${ico('layers')}Suas caixas</h2><div class="boxes">${boxes.map((n,i) => `<div><b>${n}</b><small>Caixa ${i+1}</small></div>`).join('')}</div><p class="muted">${due.length} cartões para revisar hoje · ${S.cardReviews} revisões no total</p></div></aside></div>
   <section class="card"><header><h2>${ico('book')}Glossário</h2><label class="search sm">${ico('search')}<input id="g-q" placeholder="Filtrar termos"></label></header>
   <div id="gloss" class="gloss">${cats.map(ct => `<div><h3>${esc(ct)}</h3><dl>${SA.CARDS.filter(x => x.c===ct).map(x => `<div data-t="${esc(SA.norm(x.t+' '+x.d))}"><dt>${esc(x.t)}</dt><dd>${esc(x.d)}</dd></div>`).join('')}</dl></div>`).join('')}</div></section>`;
   $('#g-q').addEventListener('input', e => { const v = SA.norm(e.target.value); $$('#gloss dl > div').forEach(d => d.hidden = v && !d.dataset.t.includes(v)); });
 };
+A.moreCards = () => { FC=null; SA.render(); };
 A.flip = () => { if (FC && FC.q[FC.i]) { FC.flip = !FC.flip; $('.flash')?.classList.toggle('flip', FC.flip); if (FC.flip) SA.render(true); } };
 A.cardAns = el => {
   const c = FC.q[FC.i], S = SA.S, ok = el.dataset.ok === '1';
@@ -553,7 +580,7 @@ A.cardAns = el => {
   S.cardReviews++; if (ok) FC.right++;
   FC.i++; FC.flip = false;
   if (FC.i >= FC.q.length) { FC.done = true; SA.addXP(FC.q.length*2, `revisão: ${FC.right}/${FC.q.length} certos`); }
-  else { SA.save(); SA.log(0); }
+  else { SA.log(1); SA.save(); }
   SA.render(true);
 };
 
@@ -597,20 +624,36 @@ SA.playerInit = (l, c) => {
   if (VP) { VP.stop(); }
   const S = SA.lessonScript(l, c), tech = SA.tech(c.tech);
   const scr = $('#vp-screen'), cap = $('#vp-cap'), fill = $('#vp-fill'), time = $('#vp-time');
-  const st = {t:0, play:false, speed:1, cc:true, voice:false, last:0, raf:0, spoken:-1, wait:false};
+  const st = {t:Math.max(0,Math.min(S.total, Number(SA.S.watch[l.id])||0)), play:false, speed:1, cc:true, voice:false, last:0, raf:0, spoken:-1, wait:false};
+  const profile = SA.S;
+  const remember = () => {
+    if (profile !== SA.S || profile.done[l.id]) return;
+    const pos = st.t >= S.total ? 0 : Math.floor(st.t);
+    if (pos === (profile.watch[l.id]||0)) return;
+    if (pos) profile.watch[l.id] = pos;
+    else delete profile.watch[l.id];
+    SA.save();
+  };
+  window.addEventListener('pagehide', remember);
   $('#vp-marks').innerHTML = S.scenes.slice(1).map(s => `<b style="left:${s.t0 / S.total * 100}%"></b>`).join('');
   let drawn = '';
   const frame = () => {
     const s = S.scenes.findLast(x => x.t0 <= st.t) || S.scenes[0], p = Math.min(1, (st.t - s.t0) / s.d);
     let html, key = s.k + s.t0;
-    if (s.k === 'intro') html = `<div class="vp-intro">${SA.logo(c.tech, 'xl')}<small>${esc(c.title)} · aula ${l.n} de ${c.lessons.length}</small><h3>${esc(l.t)}</h3></div>`;
+    if (s.k === 'intro' && SA.chapter) html = SA.chapter(l,c);
+    else if (s.k === 'intro') html = `<div class="vp-intro">${SA.logo(c.tech, 'xl')}<small>${esc(c.title)} · aula ${l.n} de ${c.lessons.length}</small><h3>${esc(l.t)}</h3></div>`;
     else if (s.k === 'outro') html = `<div class="vp-intro">${ico('check')}<h3>Fim da aula ${l.n}</h3><small>Responda ao checkpoint e conclua a aula</small></div>`;
     else if (s.k === 'text') html = `<div class="vp-slide"><small>${esc(l.t)}</small><p>${esc(s.cap)}</p></div>`;
     else { const n = Math.floor(s.code.length * Math.min(1, p * s.d / (s.d - 1.6))); key += ':' + n;
       const shown = s.code.slice(0, n); const ln = shown.split('\n').length;
       html = `<div class="vp-ide"><div class="vp-tab">${SA.logo(c.tech, 'sm')}<span>exemplo.${esc(s.lang || 'txt')}</span></div><pre><code>${shown.split('\n').map((x,i) => `<span class="ln">${i+1}</span>${SA.highlight(x)}`).join('\n')}<span class="vp-caret"></span></code></pre><div class="vp-foot">Ln ${ln}, Col ${shown.length - shown.lastIndexOf('\n')}</div></div>`; }
-    if (key !== drawn) { scr.innerHTML = html; drawn = key; }
-    cap.textContent = s.cap; cap.hidden = !st.cc;
+    if (key !== drawn) {
+      scr.innerHTML = html; drawn = key;
+      scr.parentElement.classList.toggle('chapter-start',!!SA.chapter && s.k==='intro');
+    }
+    cap.textContent = s.cap; cap.hidden = !st.cc || (!!SA.chapter && s.k==='intro');
+    if (st.play && Math.abs(st.t-(profile.watch[l.id]||0))>=5) remember();
+    $('#vp-track').setAttribute('aria-valuenow',Math.round(st.t/S.total*100));
     fill.style.width = (st.t / S.total * 100) + '%';
     time.textContent = `${fmtT(st.t)} / ${fmtT(S.total)}`;
     return S.scenes.indexOf(s);
@@ -636,21 +679,24 @@ SA.playerInit = (l, c) => {
   const setPlay = v => { st.play = v; if (st.t >= S.total && v) { st.t = 0; st.spoken = -1; }
     $('#vp-pp').innerHTML = ico(v ? 'pause' : 'play'); $('#vp-pp').setAttribute('aria-label', v ? 'Pausar' : 'Reproduzir');
     $('#vp-pp').classList.toggle('playing', v); $('#vp-big').hidden = v; $('#vp').classList.toggle('playing', v);
+    if (!v) remember();
     if (!v && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) {} st.wait = false; st.spoken = -1; } };
-  const seek = x => { st.t = Math.max(0, Math.min(S.total, x)); st.spoken = -1; if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) {} st.wait = false; frame(); };
-  const stop = () => { cancelAnimationFrame(st.raf); if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) {} };
+  const seek = x => { st.t = Math.max(0, Math.min(S.total, x)); st.spoken = -1; if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) {} st.wait = false; frame(); remember(); };
+  const stop = () => { remember(); window.removeEventListener('pagehide', remember); cancelAnimationFrame(st.raf); if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) {} };
   VP = {st, setPlay, seek, stop, S};
+  SA.stopPlayer=()=>{ if (VP) VP.stop(); VP=null; };
   const tr = $('#vp-track');
   const fromX = e => { const r = tr.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * S.total); };
   tr.addEventListener('pointerdown', e => { fromX(e); tr.setPointerCapture(e.pointerId); const mv = ev => fromX(ev); tr.addEventListener('pointermove', mv); tr.addEventListener('pointerup', () => tr.removeEventListener('pointermove', mv), {once:true}); });
   const jump = d => { const i = S.scenes.findLastIndex(x => x.t0 <= st.t + .01); const j = Math.max(0, Math.min(S.scenes.length - 1, i + d)); seek(S.scenes[j].t0); };
   $('#vp').addEventListener('keydown', e => { if (e.target.closest('textarea,input')) return;
+    if (e.target.closest('button') && e.key === ' ') return;
     if (e.key === ' ' || e.key === 'k') { e.preventDefault(); setPlay(!st.play); } else if (e.key === 'ArrowRight') { e.preventDefault(); jump(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); jump(-1); } });
   frame(); st.last = performance.now(); st.raf = requestAnimationFrame(loop);
 };
 A.vpToggle = (el, e) => { if (!VP) return; if (e && e.target.closest('.vp-bar') && el.id !== 'vp-pp') return; VP.setPlay(!VP.st.play); };
 A.vpSpeed = el => { const v = [1, 1.25, 1.5, 2]; VP.st.speed = v[(v.indexOf(VP.st.speed) + 1) % v.length]; el.textContent = VP.st.speed.toLocaleString('pt-BR') + 'x'; };
-A.vpCC = el => { VP.st.cc = !VP.st.cc; el.classList.toggle('on', VP.st.cc); $('#vp-cap').hidden = !VP.st.cc; };
+A.vpCC = el => { VP.st.cc = !VP.st.cc; el.classList.toggle('on', VP.st.cc); $('#vp-cap').hidden = !VP.st.cc || !!$('.chapter-start'); };
 A.vpVoice = el => { if (!('speechSynthesis' in window)) return SA.toast('Seu navegador não oferece narração por voz.'); VP.st.voice = !VP.st.voice; el.classList.toggle('on', VP.st.voice); VP.st.spoken = -1; if (!VP.st.voice) try { speechSynthesis.cancel(); } catch (e) {} else if (!VP.st.play) VP.setPlay(true); };
 A.vpFull = () => { const el = $('#vp'); try { document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen().catch(() => SA.toast('Tela cheia indisponível aqui.')); } catch (e) { SA.toast('Tela cheia indisponível aqui.'); } };
 
